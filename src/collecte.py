@@ -1,8 +1,10 @@
+import os
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from urllib.parse import quote, quote_plus
 
 import yaml
 from dotenv import load_dotenv
@@ -16,6 +18,16 @@ RACINE = Path(__file__).resolve().parent.parent
 VERROU = threading.Lock()
 ETAT = {"en_cours": False, "taches": 0, "faites": 0, "offres": 0, "debut": None, "fin": None,
         "courant": "", "erreurs": [], "lancement": None}
+SECRETS = [cle for _, cles in agregateurs.AGREGATEURS.values() for cle in cles] + ["CAREERJET_USER_IP"]
+
+
+def masquer(texte):
+    for cle in SECRETS:
+        valeur = os.environ.get(cle)
+        if valeur:
+            for forme in {valeur, quote(valeur, safe=""), quote_plus(valeur)}:
+                texte = texte.replace(forme, "***")
+    return texte
 
 
 def reglages():
@@ -82,7 +94,7 @@ def collecter():
                 bilan["stages"] += sum(o["type_contrat"].startswith("stage") for o in offres)
             except Exception as erreur:
                 bilan["erreurs"] += 1
-                message = f"{libelle} : {type(erreur).__name__} {str(erreur)[:160]}"
+                message = f"{libelle} : {type(erreur).__name__} {masquer(str(erreur))[:160]}"
                 bilan["messages"].append(message)
                 with VERROU:
                     ETAT["erreurs"].append(f"{source} – {message}")

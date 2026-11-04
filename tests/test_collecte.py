@@ -1,8 +1,10 @@
 import pytest
+import requests
 
 from src import base
+from src.collecte import masquer
 from src.nettoyage import cle_doublon, date_iso, enrichir, est_data, type_contrat, zone
-from src.sources import ats
+from src.sources import agregateurs, ats
 
 
 class Reponse:
@@ -131,6 +133,23 @@ def test_lecteur_workday_pagination():
     assert len(offres) == 45
     assert offres[0]["url"] == "https://w.wd3.myworkdayjobs.com/Careers/job/Paris/0"
     assert "Python" in offres[0]["description"]
+
+
+def test_cles_masquees_dans_les_erreurs(monkeypatch):
+    monkeypatch.setenv("JOOBLE_API_KEY", "cle-jooble-fictive-123")
+    monkeypatch.setenv("SERPAPI_API_KEY", "a+b/c=fictive")
+    refus = requests.Response()
+    refus.status_code, refus.reason = 403, "Forbidden"
+    refus.url = "https://jooble.org/api/cle-jooble-fictive-123"
+    with pytest.raises(requests.HTTPError) as erreur:
+        agregateurs.jooble(Session({"jooble.org": refus}), "data")
+    assert "cle-jooble-fictive-123" in str(erreur.value)
+    message = masquer(str(erreur.value))
+    assert "cle-jooble" not in message and "***" in message
+    url_serpapi = requests.Request("GET", "https://serpapi.com/search.json",
+                                   params={"q": "data", "api_key": "a+b/c=fictive"}).prepare().url
+    assert masquer(url_serpapi) == "https://serpapi.com/search.json?q=data&api_key=***"
+    assert masquer("clé : a+b/c=fictive") == "clé : ***"
 
 
 @pytest.fixture

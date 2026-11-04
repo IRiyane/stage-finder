@@ -38,6 +38,14 @@ def test_fichier_non_pdf(client):
     assert "pas un PDF" in reponse.text
 
 
+def test_pdf_trop_volumineux(client):
+    from src.app import TAILLE_MAX_CV
+    contenu = b"%PDF-1.4\n" + b"0" * TAILLE_MAX_CV
+    reponse = client.post("/cv", files={"fichier": ("cv.pdf", contenu, "application/pdf")})
+    assert reponse.status_code == 400
+    assert "trop volumineux" in reponse.text
+
+
 def test_validation_du_profil(client):
     identifiant = base.creer_profil(cv_exemple(), "cv.pdf")
     page = client.get(f"/cv/{identifiant}")

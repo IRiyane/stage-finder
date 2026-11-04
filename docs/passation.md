@@ -1,0 +1,109 @@
+# Passation — Stage Finder V2 (état au 5 novembre 2026)
+
+À lire avec `CLAUDE.md` (consignes), `review.md` (règles de relecture) et `README.md` (installation, carte des fichiers).
+
+## Objectif
+
+Site local pour la recherche de stage de 4e année de Riyane (ESILV, Data & IA) :
+déposer son CV → valider son profil → collecter les offres → les voir triées et filtrées → suivre ses candidatures →
+plus tard, générer un CV adapté par offre sans rien inventer.
+Critères : stage de 4 à 5 mois à partir du 13 avril 2027, en France (Île-de-France préférée), offres compatibles bac+4,
+domaine majoritairement data / IA.
+
+## Décisions prises
+
+- 2 nov. : l'ancienne V1 (scripts + export Excel) est abandonnée ; tout est réécrit de zéro.
+- Site en Python (FastAPI + Jinja + SQLite), lancé en local sous Windows, modifié par Riyane dans VS Code.
+  Pour lui seul ; une mise en ligne est possible plus tard (structure prévue, rien de fait).
+- Aucun LLM dans le site (lecture du CV par règles, score sans LLM). Embeddings locaux autorisés plus tard.
+- Sources : uniquement légales (voir review.md R1.1). Welcome to the Jungle interdit en collecte directe
+  (CGU sections 4 et 7.1) → ses offres arriveront par les alertes e-mail.
+- Alertes e-mail : une boîte Gmail dédiée a été créée pour recevoir les alertes (pas la boîte perso).
+  L'adresse et le mot de passe d'application iront dans `.env` (à ajouter : `ALERTES_IMAP_*`), jamais dans le code.
+  Lecture en IMAP standard. Proton Mail écarté (IMAP réservé aux comptes payants via Bridge).
+- LinkedIn : ne pas créer de second compte (CGU : un seul compte, au vrai nom). Les alertes de son vrai compte
+  seront transférées vers la boîte dédiée par un filtre Gmail.
+- JobsPipe : non retenu pour l'instant (agrège LinkedIn/Indeed collectés par eux : zone grise).
+- Livraison jusqu'ici par zip ; Git possible ensuite.
+
+## Ce qui est fait
+
+**Phase 0 — base du site**
+- `installer.bat`, `lancer.bat`, configuration VS Code (F5), rechargement automatique.
+- Pages Accueil, Mon CV (dépôt PDF), validation du profil (critères + compétences à cocher), profil enregistré en base.
+- `src/lecture_cv.py` : lecture sans LLM par la mise en page (titres en majuscules, entrées en gras, dates à droite).
+  Testé sur les deux CV réels de Riyane : tout est extrait. Limite connue : CV en deux colonnes mal lus.
+
+**Phase 1 — collecte**
+- `src/sources/ats.py` : Greenhouse, Lever (+ instance EU), Ashby, SmartRecruiters, Workable, Recruitee, Teamtailor,
+  Breezy, Workday (facette pays France, pagination corrigée, détails parallélisés). Détection de l'ATS depuis une URL.
+- `src/sources/agregateurs.py` : Adzuna, Jooble, France Travail (OAuth), Careerjet v4, SerpApi Google Jobs.
+  Écrits d'après la documentation, **jamais testés avec de vraies clés**.
+- `config/entreprises.yaml` : 119 entreprises vérifiées, dont 17 tenants Workday (Thales, Airbus, Renault, Sanofi,
+  Air Liquide, Michelin…). `src/decouverte.py` sonde les noms de `config/candidats.yaml`.
+- `src/collecte.py` : collecte en arrière-plan, progression, journal par source, dédoublonnage.
+- Pages Collecte (bouton, barre de progression, historique) et Offres (recherche, filtres zone / source / stage /
+  data-IA / nouvelles, tri, pagination, fiche avec description).
+- Collecte réelle du 4 nov. sans aucune clé : 4 946 offres en France, 2 207 stages, 465 stages data/IA, en ~4 min.
+  380 des 465 stages data/IA viennent de Workday.
+- 20 tests (`tests/`), tous verts, sans réseau.
+
+**5 nov. — sécurité (R2.1, R2.5)**
+- `masquer()` dans `src/collecte.py` remplace par `***` la valeur de chaque clé d'agrégateur (et `CAREERJET_USER_IP`),
+  sous forme brute et encodée, dans les messages d'erreur, avant la coupe à 160 caractères.
+- `deposer_cv` refuse un fichier de plus de 10 Mo (`TAILLE_MAX_CV`, message « Fichier trop volumineux »).
+  Le corps est quand même reçu par Starlette avant la vérification (suffisant en local).
+- 2 tests ajoutés (22 au total, verts). Les tests se lancent aussi dans un venv temporaire hors projet
+  (le terminal de Claude Code est Git Bash sous Windows ; ne pas toucher au `.venv`).
+- Relecture complète du projet faite le 5 nov. : voir « Problèmes connus » pour ce qui reste.
+
+## Problèmes connus
+
+1. **Bloquants restants (relecture du 5 nov.)** :
+   - R2.4 : `web/templates/collecte.html:80` insère les erreurs avec `innerHTML` sans échappement (→ `textContent`) ;
+   - R3.5 : une erreur hors de la boucle de `collecter()` (YAML, SQLite) laisse le lancement « en cours » et le bouton
+     bloqué (→ `try/finally`) ;
+   - R1.5 : adresse de la boîte dédiée écrite en dur dans `README.md` (ligne « Phase 1 bis »).
+2. **Importants restants** : R3.3 (48 requêtes de détail simultanées possibles, 12 en dur dans la découverte),
+   R4.3 (offre sans URL enregistrée), R1.6 (`scien(ce|tist)` classe « science des matériaux » en data),
+   R10.4 (10 lecteurs sans test au format réel), R8.2 (« Soft skills », « clé OK »), R7.4 (code mort dans `ats.py`).
+   Conseils : voir le rapport de relecture (URL `javascript:`, libellés, réglages en dur, README incomplet…).
+   R2.1, conseils restants : ajouter la forme `requote_uri` dans `masquer` (cas théorique) ; les anciens lancements
+   enregistrés avant la correction ne sont pas masqués (aucune clé réelle utilisée jusqu'ici).
+3. Workable renvoie 429 depuis certains réseaux (Hugging Face) ; l'erreur est signalée sans bloquer la collecte.
+4. Format de réponse de Careerjet v4 non vérifié (lecture prudente des champs `jobs`, `title`, `company`, `locations`, `url`).
+5. France Travail apporte très peu de stages (le projet jobz en compte 0 sur ~8 000 offres tech).
+6. La découverte peut rater des entreprises sur un réseau instable : la relancer. Les slugs trouvés par nom
+   (Teamtailor, Recruitee) peuvent tomber sur un homonyme : vérifier en cas de doute.
+7. Les sites carrière SuccessFactors (Bouygues Telecom…), Taleo, iCIMS ne sont pas couverts.
+8. Le projet est dans un dossier OneDrive : risque de verrouillage de la base SQLite pendant une synchronisation.
+   Conseillé : déplacer le dossier hors de OneDrive.
+9. La page Offres ne trie pas encore selon le profil : les stages de fin d'études et réservés aux M2 apparaissent.
+
+## Prochaines étapes (ordre proposé, à valider avec Riyane avant chaque étape)
+
+1. Corriger les 3 bloquants restants (R2.4, R3.5, R1.5), puis les importants.
+2. Tester chaque agrégateur dès que les clés sont dans `.env` ; ajuster les lecteurs sur les vraies réponses.
+3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
+   Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.
+4. **Phase 2 — tri selon le profil** :
+   - règles bac+4 / dates / durée (exclusions et avertissements, review.md R1.6) ; date de début seulement près d'un mot
+     de début (R4.6) ;
+   - score sur 100 : similarité (embeddings locaux `intfloat/multilingual-e5-small`, repli TF-IDF) 40 %, compétences
+     validées trouvées dans l'offre 35 %, titre fortement data/IA 25 % ; détail du score affiché ;
+   - compétences demandées que le profil n'a pas, affichées comme des manques ;
+   - classement ESN / client final ; vérification « offre encore ouverte ».
+5. **Phase 3** : suivi des candidatures (statuts, notes, dates), offres écartées avec raison et bouton « repêcher »,
+   tableau de bord, page « compétences les plus demandées comparées aux miennes ».
+6. **Phase 4** : SuccessFactors, autres tenants Workday, découverte via Common Crawl, distance depuis Courbevoie
+   (API Adresse de data.gouv), carte des offres.
+7. **Phase 5** : CV adapté par offre (titre, accroche, ordre des compétences) à partir du seul profil validé,
+   garde-fou automatique dans le code, export PDF, contrôle de lisibilité ATS en relisant le PDF avec `lecture_cv`.
+
+## Idées reprises d'autres projets (idées seulement, aucun code copié)
+
+- jobz (sans licence) : classement ESN / client final, priorité des sources au dédoublonnage, garde-fou de volume,
+  découverte d'entreprises, page d'analyse des technos demandées.
+- job-ops, ApplyPack (MIT) : suivi des réponses dans la boîte mail, vérification « offre encore ouverte »,
+  suivi d'une entreprise à partir de l'URL de sa page carrière, score calculé par le code.
+- Resume-Matcher (Apache-2.0) : contrôle ATS du CV généré.

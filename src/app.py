@@ -16,6 +16,7 @@ from src.sources import agregateurs
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_CV = base.DOSSIER_DATA / "cv"
+TAILLE_MAX_CV = 10 * 1024 * 1024
 
 app = FastAPI(title="Stage Finder")
 app.mount("/static", StaticFiles(directory=RACINE / "web" / "static"), name="static")
@@ -51,7 +52,12 @@ def page_cv(request: Request, enregistre: int = 0):
 
 @app.post("/cv")
 async def deposer_cv(request: Request, fichier: UploadFile = File(...)):
-    contenu = await fichier.read()
+    contenu = await fichier.read(TAILLE_MAX_CV + 1)
+    if len(contenu) > TAILLE_MAX_CV:
+        return pages.TemplateResponse(
+            request, "cv.html",
+            {"profil": base.profil_actuel(), "erreur": "Fichier trop volumineux (10 Mo maximum)."}, status_code=400,
+        )
     if not contenu.startswith(b"%PDF"):
         return pages.TemplateResponse(
             request, "cv.html",
