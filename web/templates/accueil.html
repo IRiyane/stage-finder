@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block contenu %}
+<h1>Bonjour{% if profil and profil.cv.nom %} {{ profil.cv.nom.split()[0] }}{% endif %}</h1>
+
+{% if profil %}
+  {% set c = profil.criteres %}
+  <section class="carte">
+    <h2>Ton profil</h2>
+    <dl class="infos">
+      <dt>Recherche</dt>
+      <dd>{{ c.type_contrat or "stage" }}{% if c.duree_min_mois %} de {{ c.duree_min_mois }}{% if c.duree_max_mois and c.duree_max_mois != c.duree_min_mois %} à {{ c.duree_max_mois }}{% endif %} mois{% endif %}</dd>
+      <dt>Début</dt>
+      <dd>{{ c.debut | date_fr }}</dd>
+      <dt>Niveau</dt>
+      <dd>{{ c.niveau or "non précisé" }}</dd>
+      <dt>Zone</dt>
+      <dd>{{ c.zone_preferee }}{% if c.toute_la_france %}, reste de la France accepté{% endif %}</dd>
+      <dt>Compétences</dt>
+      <dd>{{ profil.competences | length }} validées</dd>
+    </dl>
+    <a class="bouton secondaire" href="/cv">Modifier mon profil</a>
+  </section>
+  <section class="carte">
+    <h2>Offres</h2>
+    <p class="discret">La collecte et le classement des offres arrivent dans les prochaines étapes.</p>
+  </section>
+{% else %}
+  <section class="carte">
+    <h2>Commence par ton CV</h2>
+    <p>Dépose ton CV en PDF : le site en extrait tes compétences et tes critères de recherche, puis tu valides.</p>
+    <a class="bouton" href="/cv">Déposer mon CV</a>
+  </section>
+{% endif %}
+{% endblock %}

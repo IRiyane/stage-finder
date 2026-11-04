@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titre %}Mon CV · Stage Finder{% endblock %}
+{% block contenu %}
+<h1>Mon CV</h1>
+
+{% if enregistre %}<p class="message succes">Profil enregistré.</p>{% endif %}
+{% if erreur %}<p class="message erreur">{{ erreur }}</p>{% endif %}
+
+<section class="carte">
+  <h2>{% if profil %}Déposer un nouveau CV{% else %}Déposer ton CV{% endif %}</h2>
+  <form method="post" action="/cv" enctype="multipart/form-data" class="depot">
+    <input type="file" name="fichier" accept="application/pdf" required>
+    <button class="bouton" type="submit">Lire le CV</button>
+  </form>
+  <p class="discret">Le fichier reste sur ton ordinateur, dans le dossier data/cv.</p>
+</section>
+
+{% if profil %}
+<section class="carte">
+  <h2>Profil actuel</h2>
+  <p class="discret">Validé le {{ profil.modifie_le | date_fr }} à {{ profil.modifie_le[11:16] }} · {{ profil.fichier_cv }}</p>
+  <div class="etiquettes">
+    {% for competence in profil.competences %}<span class="etiquette">{{ competence }}</span>{% endfor %}
+  </div>
+  <a class="bouton secondaire" href="/cv/{{ profil.id }}">Modifier</a>
+</section>
+{% endif %}
+{% endblock %}

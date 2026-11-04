@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block titre %}Valider mon profil · Stage Finder{% endblock %}
+{% block contenu %}
+{% set cv = profil.cv %}
+{% set c = profil.criteres %}
+{% set noms_cv = cv.competences | map(attribute="nom") | list %}
+{% set declarees = cv.competences | selectattr("declaree") | list %}
+{% set detectees = cv.competences | rejectattr("declaree") | list %}
+
+<h1>Valider mon profil</h1>
+<p class="discret">Lu depuis {{ profil.fichier_cv }}. Rien n'est enregistré tant que tu ne valides pas.</p>
+
+{% if cv.a_verifier %}
+<div class="message attention">
+  {% for point in cv.a_verifier %}<div>{{ point }}</div>{% endfor %}
+</div>
+{% endif %}
+
+<form method="post" action="/cv/{{ profil.id }}">
+  <section class="carte">
+    <h2>Critères de recherche</h2>
+    <div class="grille">
+      <label>Type de contrat
+        <select name="type_contrat">
+          {% for valeur in ["stage", "alternance"] %}
+          <option value="{{ valeur }}" {{ "selected" if (c.type_contrat or "stage") == valeur }}>{{ valeur }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Date de début
+        <input type="date" name="debut" value="{{ c.debut or '' }}">
+      </label>
+      <label>Durée minimale (mois)
+        <input type="number" name="duree_min_mois" min="1" max="12" value="{{ c.duree_min_mois or '' }}">
+      </label>
+      <label>Durée maximale (mois)
+        <input type="number" name="duree_max_mois" min="1" max="12" value="{{ c.duree_max_mois or '' }}">
+      </label>
+      <label>Niveau pendant le stage
+        <select name="niveau">
+          <option value="">non précisé</option>
+          {% for valeur in ["bac+3", "bac+4", "bac+5"] %}
+          <option value="{{ valeur }}" {{ "selected" if c.niveau == valeur }}>{{ valeur }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Zone préférée
+        <select name="zone_preferee">
+          {% for valeur in ["Île-de-France", "France"] %}
+          <option value="{{ valeur }}" {{ "selected" if c.zone_preferee == valeur }}>{{ valeur }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="case">
+      <input type="checkbox" name="toute_la_france" value="1" {{ "checked" if c.toute_la_france is not defined or c.toute_la_france }}>
+      Montrer aussi les offres du reste de la France (avec un avertissement)
+    </label>
+    {% if c.deduit_de %}<p class="discret">Niveau déduit de : {{ c.deduit_de }}. Vérifie-le.</p>{% endif %}
+  </section>
+
+  <section class="carte">
+    <h2>Compétences</h2>
+    <p class="discret">Coche uniquement ce que tu maîtrises vraiment : ces compétences serviront au classement des offres et, plus tard, aux CV adaptés.</p>
+
+    <h3>Dans ta section Compétences</h3>
+    <div class="cases">
+      {% for comp in declarees %}
+      <label class="case" title="{{ comp.sources | map(attribute='preuve') | join(' · ') }}">
+        <input type="checkbox" name="competences" value="{{ comp.nom }}" {{ "checked" if comp.nom in profil.competences }}>
+        {{ comp.nom }}
+      </label>
+      {% endfor %}
+    </div>
+
+    {% if detectees %}
+    <h3>Trouvées ailleurs dans ton CV</h3>
+    <p class="discret">Repérées dans tes projets ou ta formation. À cocher seulement si tu les maîtrises.</p>
+    <div class="cases">
+      {% for comp in detectees %}
+      <label class="case" title="{{ comp.sources | map(attribute='section') | join(' · ') }}">
+        <input type="checkbox" name="competences" value="{{ comp.nom }}" {{ "checked" if comp.nom in profil.competences }}>
+        {{ comp.nom }}
+        <small>{{ comp.sources[0].section.split(" : ")[-1].split(" – ")[0] }}</small>
+      </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% set ajoutees = profil.competences | reject("in", noms_cv) | list %}
+    {% if ajoutees %}
+    <h3>Ajoutées par toi</h3>
+    <div class="cases">
+      {% for nom in ajoutees %}
+      <label class="case"><input type="checkbox" name="competences" value="{{ nom }}" checked> {{ nom }}</label>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <label>Autres compétences (séparées par des virgules)
+      <input type="text" name="autres" placeholder="ex. Pandas, Scikit-learn">
+    </label>
+  </section>
+
+  <div class="actions">
+    <button class="bouton" type="submit">Valider mon profil</button>
+    <a class="bouton secondaire" href="/cv">Annuler</a>
+  </div>
+</form>
+
+<details class="carte">
+  <summary>Ce qui a été lu dans le CV</summary>
+  <p><strong>{{ cv.nom }}</strong> · {{ cv.email or "" }} · {{ cv.telephone or "" }} · {{ cv.ville or "" }}</p>
+  {% if cv.accroche %}<p class="discret">{{ cv.accroche }}</p>{% endif %}
+  {% for titre, cle in [("Formation", "formation"), ("Projets", "projets"), ("Expérience", "experience")] %}
+    <h3>{{ titre }}</h3>
+    <ul class="entrees">
+      {% for e in cv[cle] %}
+      <li><strong>{{ e.titre }}</strong>{% if e.dates %} <span class="discret">{{ e.dates.texte }}</span>{% endif %}
+        {% if e.sous_titre %}<br><em>{{ e.sous_titre }}</em>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endfor %}
+  {% if cv.langues %}<h3>Langues</h3><p>{% for l in cv.langues %}{{ l.langue }}{% if l.niveau %} ({{ l.niveau }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+</details>
+{% endblock %}
