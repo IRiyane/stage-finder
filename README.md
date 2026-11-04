@@ -31,13 +31,51 @@ Le serveur est lancé avec `--reload` :
 | Page d'accueil | `web/templates/accueil.html` + fonction `accueil` dans `src/app.py` |
 | Page Mon CV | `web/templates/cv.html` + fonctions `page_cv` et `deposer_cv` |
 | Page de validation du profil | `web/templates/validation.html` + fonctions `page_validation` et `valider` |
-| Page Offres | `web/templates/offres.html` + fonction `page_offres` |
+| Page Offres (liste, filtres, tri) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
+| Fiche d'une offre | `web/templates/offre.html` + fonction `page_offre` |
+| Page Collecte | `web/templates/collecte.html` + fonctions `page_collecte`, `lancer_collecte` |
+| Lecture de chaque source | `src/sources/ats.py` (ATS), `src/sources/agregateurs.py` (API à clé) |
+| Détection stage / data-IA / zone | `src/nettoyage.py` (listes de mots et de villes en haut du fichier) |
+| Déroulement de la collecte | `src/collecte.py` |
 | Couleurs, tailles, mise en page | `web/static/style.css` (variables en haut du fichier) |
 | Lecture du CV (sections, dates, compétences) | `src/lecture_cv.py` |
 | Liste des compétences reconnues | `config/referentiel_competences.yaml` |
 | Base de données | `src/base.py` |
 
 Pour ajouter une page : une fonction `@app.get("/ma-page")` dans `src/app.py`, un fichier `web/templates/ma-page.html` qui commence par `{% extends "base.html" %}`, et un lien dans le menu de `base.html`.
+
+## Collecter les offres
+
+Page **Collecte** du site, bouton **Lancer la collecte** : la barre de progression avance source par source.
+Une collecte complète prend quelques minutes (Thales et Airbus sont les plus longs).
+En ligne de commande : `.venv\Scripts\python -m src.collecte`.
+
+Sources utilisées, toutes légales (aucun scraping de LinkedIn, Indeed ni Welcome to the Jungle) :
+
+- **les ATS des entreprises** (`config/entreprises.yaml`) : Greenhouse, Lever, Ashby, SmartRecruiters, Workable,
+  Recruitee, Teamtailor, Breezy et Workday. Sans clé, toujours actifs.
+- **les agrégateurs** : Adzuna, Jooble, France Travail, Careerjet et Google Jobs (via SerpApi).
+  Chacun s'active dès que sa clé est dans `.env` : copier `.env.example` en `.env` et remplir les clés.
+  Les liens pour créer les clés sont dans `.env.example`.
+
+Réglages (`config/sources.yaml`) : les recherches envoyées aux agrégateurs, le nombre de pages, les sources à désactiver.
+
+### Ajouter une entreprise
+
+Dans `config/entreprises.yaml`, ajouter deux lignes avec l'URL de sa page carrière :
+
+```yaml
+  - nom: Exemple
+    url: https://jobs.lever.co/exemple
+```
+
+L'ATS est reconnu tout seul si l'URL est sur greenhouse.io, lever.co, ashbyhq.com, smartrecruiters.com,
+workable.com, recruitee.com, teamtailor.com, breezy.hr ou myworkdayjobs.com.
+
+### Découvrir de nouvelles entreprises
+
+Ajouter des noms dans `config/candidats.yaml`, puis `.venv\Scripts\python -m src.decouverte`.
+Le script teste chaque nom sur les ATS et garde ceux qui ont au moins une offre en France.
 
 ## Où sont tes données
 
@@ -47,6 +85,13 @@ Dans le dossier `data/` (jamais publié, exclu de Git) :
 - `data/cv/` : les CV déposés.
 
 Pour repartir de zéro : supprimer le dossier `data/`.
+
+## Relecture automatique (Claude Code)
+
+- `review.md` : toutes les règles que le code doit respecter.
+- `CLAUDE.md` : consignes lues automatiquement par Claude Code, dont l'obligation de faire relire chaque modification.
+- `.claude/agents/relecteur.md` : l'agent qui applique `review.md` et rend un rapport, sans rien modifier.
+- `/relecture` dans Claude Code : lancer la relecture à la main (`.claude/commands/relecture.md`).
 
 ## Tests
 
@@ -59,8 +104,9 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 ## Étapes
 
 - [x] Phase 0 : installation, serveur, lecture du CV, validation du profil
-- [ ] Phase 1 : collecte des offres (ATS, API, alertes e-mail)
-- [ ] Phase 2 : nettoyage, filtre, score, page Offres avec tri et filtres
+- [x] Phase 1 : collecte des offres (ATS, agrégateurs), page Offres avec recherche, filtres et tri
+- [ ] Phase 1 bis : lecture des alertes e-mail
+- [ ] Phase 2 : règles bac+4 / dates / durée, score sur ton profil, compétences manquantes
 - [ ] Phase 3 : suivi des candidatures, offres écartées, tableau de bord
 - [ ] Phase 4 : nouvelles sources, vérification des offres encore ouvertes
 - [ ] Phase 5 : CV adapté par offre, sans rien inventer

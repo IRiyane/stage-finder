@@ -1,0 +1,31 @@
+# Réglages de la collecte.
+
+# Recherches envoyées aux agrégateurs (Adzuna, Jooble, France Travail, Careerjet, Google Jobs).
+requetes:
+  - stage data
+  - stage data scientist
+  - stage data analyst
+  - stage data engineer
+  - stage machine learning
+  - stage intelligence artificielle
+  - stage IA
+  - stage deep learning
+  - stage NLP
+  - stage computer vision
+
+# Nombre de pages demandées par recherche.
+pages:
+  adzuna: 2
+  jooble: 2
+  france_travail: 1
+  careerjet: 2
+  google_jobs: 1
+
+# Google Jobs (SerpApi) : 250 recherches gratuites par mois, donc seulement les N premières requêtes.
+requetes_google_jobs: 4
+
+# Sources à ignorer, par exemple : [jooble, workable]
+sources_desactivees: []
+
+# Nombre de connexions en parallèle.
+paralleles: 8

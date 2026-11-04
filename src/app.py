@@ -1,14 +1,18 @@
 import re
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src import base
+from dotenv import load_dotenv
+
+from src import base, collecte
 from src.lecture_cv import lire_cv
+from src.sources import agregateurs
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_CV = base.DOSSIER_DATA / "cv"
@@ -34,7 +38,10 @@ pages.env.filters["date_fr"] = date_fr
 
 @app.get("/")
 def accueil(request: Request):
-    return pages.TemplateResponse(request, "accueil.html", {"profil": base.profil_actuel()})
+    derniers = base.lancements(1)
+    return pages.TemplateResponse(request, "accueil.html", {
+        "profil": base.profil_actuel(), "stats": base.statistiques(), "dernier": derniers[0] if derniers else None,
+    })
 
 
 @app.get("/cv")
@@ -102,6 +109,44 @@ def valider(
     return RedirectResponse("/cv?enregistre=1", status_code=303)
 
 
+@app.get("/collecte")
+def page_collecte(request: Request):
+    load_dotenv(RACINE / ".env", override=True)
+    return pages.TemplateResponse(request, "collecte.html", {
+        "etat": collecte.etat(), "lancements": base.lancements(), "cles": agregateurs.disponibles(),
+        "nb_entreprises": len(collecte.entreprises()),
+    })
+
+
+@app.post("/collecte/lancer")
+def lancer_collecte():
+    collecte.lancer_en_arriere_plan()
+    return RedirectResponse("/collecte", status_code=303)
+
+
+@app.get("/api/collecte")
+def api_collecte():
+    return collecte.etat()
+
+
 @app.get("/offres")
-def page_offres(request: Request):
-    return pages.TemplateResponse(request, "offres.html", {"profil": base.profil_actuel()})
+def page_offres(request: Request, q: str = "", source: str = "", zone: str = "", stage: str = "", data: str = "",
+                nouvelles: str = "", tri: str = "recent", page: int = 1, f: str = ""):
+    filtres = {"q": q, "source": source, "zone": zone, "tri": tri,
+               "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles)}
+    total, offres = base.chercher_offres(q, source, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
+                                         tri, max(page, 1))
+    return pages.TemplateResponse(request, "offres.html", {
+        "offres": offres, "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
+        "stats": base.statistiques(), "base_url": "/offres?" + urlencode(
+            [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
+        "debut_dernier": base.debut_dernier_lancement(),
+    })
+
+
+@app.get("/offres/{identifiant}")
+def page_offre(request: Request, identifiant: str):
+    offre = base.lire_offre(identifiant)
+    if not offre:
+        return RedirectResponse("/offres", status_code=303)
+    return pages.TemplateResponse(request, "offre.html", {"offre": offre})

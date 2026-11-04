@@ -1,0 +1,381 @@
+noms:
+  - Mistral AI
+  - Hugging Face
+  - Dataiku
+  - Alan
+  - Doctolib
+  - Qonto
+  - BlaBlaCar
+  - Back Market
+  - Contentsquare
+  - Criteo
+  - Deezer
+  - Spendesk
+  - Pennylane
+  - Swile
+  - Lydia
+  - ManoMano
+  - Vinted
+  - Ledger
+  - Shift Technology
+  - Owkin
+  - Aqemia
+  - Photoroom
+  - Algolia
+  - Datadog
+  - Mirakl
+  - Meero
+  - PayFit
+  - Malt
+  - Sorare
+  - Ubisoft
+  - Ankorstore
+  - PayPlug
+  - Ornikar
+  - Leboncoin
+  - Adevinta
+  - Believe
+  - Withings
+  - Dust
+  - H Company
+  - LightOn
+  - Giskard
+  - Nabla
+  - Pigment
+  - Zenchef
+  - Agicap
+  - Brevo
+  - Alma
+  - Yousign
+  - Libeo
+  - Swan
+  - Treezor
+  - Lemonway
+  - Botify
+  - Lucca
+  - Sencrop
+  - Aircall
+  - Ivalua
+  - Talend
+  - OVHcloud
+  - Scaleway
+  - Clever Cloud
+  - Exotec
+  - Wandercraft
+  - Pasqal
+  - Alice & Bob
+  - Quandela
+  - Cajoo
+  - Getaround
+  - Heetch
+  - Lunchr
+  - Frichti
+  - Jellysmack
+  - Voodoo
+  - Homa
+  - Kolsquare
+  - Brigad
+  - StaffMe
+  - Side
+  - Welcome to the Jungle
+  - JobTeaser
+  - Indy
+  - Shine
+  - Luko
+  - Ector
+  - Hiboo
+  - Akeneo
+  - Contentful
+  - Mergify
+  - Gorgias
+  - Livestorm
+  - Sendinblue
+  - Matera
+  - Fabriq
+  - Aive
+  - Ponicode
+  - Sweep
+  - Greenly
+  - Electra
+  - Zeplug
+  - Beev
+  - Sunday
+  - Ramp
+  - Vestiaire Collective
+  - Sézane
+  - Blissim
+  - Jimmy Fairly
+  - Qare
+  - Livi
+  - Cardiologs
+  - Therapixel
+  - Gleamer
+  - Incepto
+  - Lifen
+  - Nouveal
+  - Implicity
+  - Inato
+  - Bioserenity
+  - Sanofi
+  - Servier
+  - Ipsen
+  - Pierre Fabre
+  - L'Oréal
+  - LVMH
+  - Danone
+  - Pernod Ricard
+  - Renault
+  - Stellantis
+  - Valeo
+  - Michelin
+  - Safran
+  - Thales
+  - Airbus
+  - Dassault Systèmes
+  - Dassault Aviation
+  - MBDA
+  - Naval Group
+  - Capgemini
+  - Sopra Steria
+  - Atos
+  - Eviden
+  - Accenture
+  - Deloitte
+  - EY
+  - KPMG
+  - PwC
+  - Wavestone
+  - Ekimetrics
+  - Artefact
+  - Quantmetry
+  - Sia Partners
+  - Keyrus
+  - Devoteam
+  - Octo Technology
+  - Theodo
+  - Zenika
+  - Publicis Sapient
+  - BNP Paribas
+  - Société Générale
+  - Crédit Agricole
+  - Natixis
+  - AXA
+  - Allianz
+  - Generali
+  - Covéa
+  - Amundi
+  - BPCE
+  - La Banque Postale
+  - Orange
+  - SFR
+  - Bouygues Telecom
+  - Free
+  - SNCF
+  - RATP
+  - EDF
+  - Engie
+  - TotalEnergies
+  - Air Liquide
+  - Schneider Electric
+  - Saint-Gobain
+  - Veolia
+  - Suez
+  - Vinci
+  - Bouygues
+  - Eiffage
+  - Carrefour
+  - Auchan
+  - Decathlon
+  - Leroy Merlin
+  - Fnac Darty
+  - Cdiscount
+  - Kering
+  - Hermès
+  - Chanel
+  - Publicis
+  - Havas
+  - Ipsos
+  - Kantar
+  - Nielsen
+  - Mediametrie
+  - Canal+
+  - TF1
+  - France Télévisions
+  - Radio France
+  - Ubisoft
+  - Gameloft
+  - Ankama
+  - Amazon
+  - Google
+  - Microsoft
+  - Meta
+  - Apple
+  - Uber
+  - Airbnb
+  - Spotify
+  - Stripe
+  - Revolut
+  - N26
+  - Wise
+  - Booking
+  - Expedia
+  - Salesforce
+  - SAP
+  - Oracle
+  - IBM
+  - Huawei
+  - Samsung
+  - Nvidia
+  - Intel
+  - Snowflake
+  - Databricks
+  - Confluent
+  - MongoDB
+  - Elastic
+  - Twilio
+  - Zendesk
+  - HubSpot
+  - Notion
+  - Figma
+  - Canva
+  - Miro
+  - Personio
+  - Celonis
+  - DeepL
+  - Cohere
+  - Anthropic
+  - OpenAI
+  - Scale AI
+  - Poolside
+  - Kyutai
+  - Bioptimus
+  - Cradle
+  - Helsing
+  - Preligens
+  - Shield AI
+  - Sigfox
+  - Unseenlabs
+  - Kayrros
+  - Descartes Underwriting
+  - Zelros
+  - Tiime
+  - Expensya
+  - Payfit
+  - Silvr
+  - Defacto
+  - Pretto
+  - Meilleurtaux
+  - Hellowork
+  - Indeed
+  - Glassdoor
+  - Veepee
+  - Showroomprive
+  - Groupe SEB
+  - Bic
+  - Lagardère
+  - Accor
+  - Club Med
+  - Air France
+  - Transdev
+  - Getlink
+  - Arkema
+  - Solvay
+  - Bureau Veritas
+  - Sodexo
+  - Elior
+  - Capgemini Invent
+  - Alten
+  - Akkodis
+  - Expleo
+  - Segula
+  - Altran
+  - Withings
+  - Botify
+  - Mano Mano
+  - Swile
+  - Payfit
+  - Mirakl
+  - Qonto
+  - Sorare
+  - Doctrine
+  - Predictice
+  - Hivebrite
+  - Ogury
+  - Teads
+  - Adikteev
+  - Mytraffic
+  - Tinyclues
+  - Equativ
+  - Smart AdServer
+  - Dailymotion
+  - Ivalua
+  - Odoo
+  - Sinequa
+  - Mapado
+  - Batch
+  - Zenly
+  - Yubo
+  - Lalilo
+  - Openclassrooms
+  - Ynov
+  - Learnybox
+  - 360Learning
+  - Didask
+  - Simplon
+  - Le Wagon
+  - Jedha
+  - DataScientest
+  - Margo
+  - Fieldbox
+  - Craft AI
+  - Lifen
+  - Deepki
+  - Energiency
+  - Metron
+  - Cosmo Tech
+  - Dataswati
+  - Heuritech
+  - Prophesee
+  - Snips
+  - Wit
+  - Linkfluence
+  - Meltwater
+  - Sinch
+  - Ingenico
+  - Worldline
+  - Lyra
+  - Ogone
+  - Paylead
+  - Fintecture
+  - Bankin
+  - Linxo
+  - Nickel
+  - Younited
+  - Boursorama
+  - Hello bank
+  - Fortuneo
+  - Trade Republic
+  - eToro
+  - Ledger
+  - Coinhouse
+  - Paymium
+  - Kraken
+  - Coinbase
+  - Binance
+  - Morning
+  - Upway
+  - Cityscoot
+  - Dott
+  - Tier
+  - Lime
+  - Bolt
+  - Free Now
+  - Marcel
+  - Zity
+  - Navya
+  - EasyMile
+  - Vulog
+  - Padam Mobility
+  - Instant System
+  - Citymapper
+  - Qucit

@@ -6,3 +6,5 @@ pdfplumber
 PyYAML
 pytest
 httpx
+requests
+python-dotenv

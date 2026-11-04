@@ -110,17 +110,49 @@
 
 <details class="carte">
   <summary>Ce qui a été lu dans le CV</summary>
-  <p><strong>{{ cv.nom }}</strong> · {{ cv.email or "" }} · {{ cv.telephone or "" }} · {{ cv.ville or "" }}</p>
-  {% if cv.accroche %}<p class="discret">{{ cv.accroche }}</p>{% endif %}
+
+  <h3>En-tête</h3>
+  <dl class="infos">
+    <dt>Nom</dt><dd>{{ cv.nom or "non trouvé" }}</dd>
+    <dt>Titre</dt><dd>{{ cv.titre or "non trouvé" }}</dd>
+    <dt>E-mail</dt><dd>{{ cv.email or "non trouvé" }}</dd>
+    <dt>Téléphone</dt><dd>{{ cv.telephone or "non trouvé" }}</dd>
+    <dt>LinkedIn</dt><dd>{{ cv.linkedin or "non trouvé" }}</dd>
+    {% if cv.github %}<dt>GitHub</dt><dd>{{ cv.github }}</dd>{% endif %}
+    <dt>Ville</dt><dd>{{ cv.ville or "non trouvée" }}{% if cv.zone %} ({{ cv.zone }}){% endif %}</dd>
+    <dt>Nationalité</dt><dd>{{ cv.nationalite or "non trouvée" }}</dd>
+    <dt>Accroche</dt><dd>{{ cv.accroche or "non trouvée" }}</dd>
+  </dl>
+
   {% for titre, cle in [("Formation", "formation"), ("Projets", "projets"), ("Expérience", "experience")] %}
-    <h3>{{ titre }}</h3>
+    <h3>{{ titre }} ({{ cv[cle] | length }})</h3>
     <ul class="entrees">
       {% for e in cv[cle] %}
-      <li><strong>{{ e.titre }}</strong>{% if e.dates %} <span class="discret">{{ e.dates.texte }}</span>{% endif %}
-        {% if e.sous_titre %}<br><em>{{ e.sous_titre }}</em>{% endif %}</li>
+      <li>
+        <strong>{{ e.titre }}</strong>
+        {% if e.lieu or e.dates %}<span class="discret"> · {{ e.lieu or "" }}{% if e.lieu and e.dates %} · {% endif %}{{ e.dates.texte if e.dates else "" }}</span>{% endif %}
+        {% if e.sous_titre %}<br><em>{{ e.sous_titre }}</em>{% endif %}
+        {% if e.puces %}
+        <ul>{% for puce in e.puces %}<li>{{ puce }}</li>{% endfor %}</ul>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
   {% endfor %}
-  {% if cv.langues %}<h3>Langues</h3><p>{% for l in cv.langues %}{{ l.langue }}{% if l.niveau %} ({{ l.niveau }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+
+  <h3>Section Compétences (telle qu'écrite)</h3>
+  <dl class="infos">
+    {% for categorie, items in cv.competences_declarees | groupby("categorie", default="Autres") %}
+    <dt>{{ categorie }}</dt><dd>{{ items | map(attribute="texte") | join(", ") }}</dd>
+    {% endfor %}
+    {% if cv.soft_skills %}<dt>Soft skills</dt><dd>{{ cv.soft_skills | join(", ") }}</dd>{% endif %}
+    {% if cv.langues %}<dt>Langues</dt><dd>{% for l in cv.langues %}{{ l.langue }}{% if l.niveau %} ({{ l.niveau }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</dd>{% endif %}
+    {% if cv.interets %}<dt>Intérêts</dt><dd>{{ cv.interets | join(", ") }}</dd>{% endif %}
+  </dl>
+
+  {% for section in cv.sections_inconnues %}
+  <h3>Section non reconnue : {{ section.titre }}</h3>
+  <pre class="brut">{{ section.texte }}</pre>
+  {% endfor %}
 </details>
 {% endblock %}

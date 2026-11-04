@@ -108,4 +108,43 @@ label.case small { color: var(--discret); font-size: 0.75rem; }
 
 details summary { cursor: pointer; font-weight: 600; }
 .entrees { padding-left: 1.2rem; margin: 0; }
-.entrees li { margin-bottom: 0.4rem; }
+.entrees > li { margin-bottom: 0.7rem; }
+.entrees ul { margin: 0.2rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; }
+.brut { white-space: pre-wrap; font-size: 0.85rem; background: var(--fond); padding: 0.8rem; border-radius: 6px; }
+
+.ligne-titre { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.ligne-titre h2 { margin: 0; }
+.bouton[disabled] { opacity: 0.6; cursor: wait; }
+
+.barre { height: 10px; background: var(--fond); border-radius: 999px; overflow: hidden; margin: 1rem 0 0.5rem; }
+.remplissage { height: 100%; background: var(--accent); transition: width 0.4s; }
+.erreurs { font-size: 0.8rem; color: #a33; padding-left: 1.1rem; max-height: 10rem; overflow: auto; }
+
+.etiquette.inactive { background: var(--fond); color: var(--discret); }
+.alerte { color: #b42318; }
+
+.tableau { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tableau th, .tableau td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--bordure); vertical-align: top; }
+.tableau.petit td { padding: 0.2rem 0.4rem; border: none; font-size: 0.85rem; }
+
+.filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.filtres input[type="text"] { flex: 1 1 260px; }
+.filtres label.case { border: none; padding: 0; }
+
+.liste-offres { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1.2rem; }
+.offre { background: var(--carte); border: 1px solid var(--bordure); border-radius: 10px; padding: 0.9rem 1.2rem; }
+.offre-tete { display: flex; gap: 0.6rem; align-items: baseline; justify-content: space-between; }
+.offre-titre { font-weight: 600; color: var(--texte); text-decoration: none; }
+.offre-titre:hover { color: var(--accent); }
+.offre-infos { margin: 0.25rem 0; font-size: 0.92rem; }
+.offre-pied { font-size: 0.82rem; }
+.offre-pied a { color: var(--accent); }
+
+.badge { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--fond); }
+.badge.zone-idf { background: #e8eefd; color: #2f5bea; }
+.badge.zone-fr { background: #eef6ee; color: #2e7d32; }
+.badge.nouveau { background: #2f5bea; color: #fff; font-weight: 600; }
+.badge.attention { background: var(--attention); }
+
+.pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-bottom: 2rem; }
+.description { white-space: pre-line; font-size: 0.93rem; }

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titre %}{{ offre.titre }} · Stage Finder{% endblock %}
+{% block contenu %}
+<p><a href="javascript:history.back()">← Retour aux offres</a></p>
+<h1>{{ offre.titre }}</h1>
+
+<section class="carte">
+  <dl class="infos">
+    <dt>Entreprise</dt><dd>{{ offre.entreprise or "non précisée" }}</dd>
+    <dt>Lieu</dt><dd>{{ offre.lieu or "non précisé" }} ({{ offre.zone }})</dd>
+    <dt>Contrat</dt><dd>{{ offre.type_contrat }}{% if offre.contrat_brut %} · {{ offre.contrat_brut }}{% endif %}</dd>
+    <dt>Publiée</dt><dd>{{ offre.date_publication | date_fr if offre.date_publication else "date inconnue" }}</dd>
+    <dt>Source</dt><dd>{{ offre.source }}</dd>
+    <dt>Vue la première fois</dt><dd>{{ offre.premiere_vue | date_fr }}</dd>
+  </dl>
+  <a class="bouton" href="{{ offre.url }}" target="_blank" rel="noopener">Voir l'offre sur le site ↗</a>
+</section>
+
+<section class="carte">
+  <h2>Description</h2>
+  {% if offre.description %}
+  <div class="description">{{ offre.description }}</div>
+  {% else %}
+  <p class="discret">La source ne fournit pas la description dans sa liste. Ouvre l'offre sur le site pour la lire.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -2,8 +2,66 @@
 {% block titre %}Offres · Stage Finder{% endblock %}
 {% block contenu %}
 <h1>Offres</h1>
+
+<form class="carte filtres" method="get" action="/offres">
+  <input type="hidden" name="f" value="1">
+  <input type="text" name="q" value="{{ filtres.q }}" placeholder="Rechercher (titre, entreprise, description)">
+  <select name="zone">
+    <option value="">Toute zone</option>
+    <option value="Île-de-France" {{ "selected" if filtres.zone == "Île-de-France" }}>Île-de-France</option>
+    <option value="France" {{ "selected" if filtres.zone == "France" }}>France</option>
+  </select>
+  <select name="source">
+    <option value="">Toutes les sources</option>
+    {% for s in stats.sources %}<option value="{{ s }}" {{ "selected" if filtres.source == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="tri">
+    <option value="recent" {{ "selected" if filtres.tri == "recent" }}>Plus récentes</option>
+    <option value="nouveau" {{ "selected" if filtres.tri == "nouveau" }}>Vues en premier récemment</option>
+    <option value="entreprise" {{ "selected" if filtres.tri == "entreprise" }}>Entreprise (A → Z)</option>
+    <option value="titre" {{ "selected" if filtres.tri == "titre" }}>Titre (A → Z)</option>
+  </select>
+  <label class="case"><input type="checkbox" name="stage" value="1" {{ "checked" if filtres.stage }}> Stages seulement</label>
+  <label class="case"><input type="checkbox" name="data" value="1" {{ "checked" if filtres.data }}> Data / IA seulement</label>
+  <label class="case"><input type="checkbox" name="nouvelles" value="1" {{ "checked" if filtres.nouvelles }}> Nouvelles</label>
+  <button class="bouton" type="submit">Filtrer</button>
+  <a class="bouton secondaire" href="/offres">Réinitialiser</a>
+</form>
+
+<p class="discret"><strong>{{ total }}</strong> offres affichées · base : {{ stats.total }} offres, {{ stats.stages }} stages, {{ stats.stages_data }} stages data/IA</p>
+
+{% if not offres %}
 <section class="carte">
-  <p>Cette page affichera les offres collectées, avec tri et filtres.</p>
-  <p class="discret">Prochaine étape : la collecte (phase 1), puis le classement (phase 2).</p>
+  <p>Aucune offre ne correspond. {% if not stats.total %}<a href="/collecte">Lance une collecte</a> pour remplir la base.{% endif %}</p>
 </section>
+{% else %}
+<div class="liste-offres">
+  {% for o in offres %}
+  <article class="offre">
+    <div class="offre-tete">
+      <a class="offre-titre" href="/offres/{{ o.id }}">{{ o.titre }}</a>
+      {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
+    </div>
+    <div class="offre-infos">
+      <strong>{{ o.entreprise or "Entreprise non précisée" }}</strong>
+      · {{ o.lieu[:60] if o.lieu else "lieu non précisé" }}
+      · <span class="badge zone-{{ 'idf' if o.zone == 'Île-de-France' else 'fr' if o.zone == 'France' else 'autre' }}">{{ o.zone }}</span>
+      {% if o.type_contrat == "stage ?" %}<span class="badge attention">stage à confirmer</span>{% endif %}
+    </div>
+    <div class="offre-pied discret">
+      {{ o.source }} · publiée {{ o.date_publication | date_fr if o.date_publication else "date inconnue" }}
+      · <a href="{{ o.url }}" target="_blank" rel="noopener">voir l'offre ↗</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if pages_total > 1 %}
+<nav class="pagination">
+  {% if page > 1 %}<a class="bouton secondaire" href="{{ base_url }}&page={{ page - 1 }}">← Précédente</a>{% endif %}
+  <span>Page {{ page }} / {{ pages_total }}</span>
+  {% if page < pages_total %}<a class="bouton secondaire" href="{{ base_url }}&page={{ page + 1 }}">Suivante →</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
 {% endblock %}

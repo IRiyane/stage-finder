@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titre %}Collecte · Stage Finder{% endblock %}
+{% block contenu %}
+<h1>Collecte des offres</h1>
+
+<section class="carte">
+  <div class="ligne-titre">
+    <h2>Lancer une collecte</h2>
+    <form method="post" action="/collecte/lancer">
+      <button class="bouton" type="submit" id="bouton-lancer" {{ "disabled" if etat.en_cours }}>
+        {{ "Collecte en cours…" if etat.en_cours else "Lancer la collecte" }}
+      </button>
+    </form>
+  </div>
+  <p class="discret">{{ nb_entreprises }} entreprises suivies (config/entreprises.yaml) + les agrégateurs dont la clé est renseignée dans .env.</p>
+
+  <div id="progression" {% if not etat.en_cours %}hidden{% endif %}>
+    <div class="barre"><div class="remplissage" id="remplissage" style="width: 0%"></div></div>
+    <p><span id="compteur">0 / 0</span> sources · <strong id="offres">0</strong> offres · <span class="discret" id="courant"></span></p>
+    <ul class="erreurs" id="erreurs"></ul>
+  </div>
+</section>
+
+<section class="carte">
+  <h2>Sources</h2>
+  <div class="etiquettes">
+    <span class="etiquette">ATS des entreprises : toujours actifs</span>
+    {% for nom, actif in cles.items() %}
+      <span class="etiquette {{ '' if actif else 'inactive' }}">{{ nom }} : {{ "clé OK" if actif else "pas de clé" }}</span>
+    {% endfor %}
+  </div>
+  <p class="discret">Pour activer un agrégateur : copier .env.example en .env et remplir sa clé. Pas besoin de redémarrer.</p>
+</section>
+
+<section class="carte">
+  <h2>Historique</h2>
+  {% if lancements %}
+  <table class="tableau">
+    <thead><tr><th>Début</th><th>Statut</th><th>Offres</th><th>Nouvelles</th><th>Détail par source</th></tr></thead>
+    <tbody>
+    {% for l in lancements %}
+      <tr>
+        <td>{{ l.debut | date_fr }} {{ l.debut[11:16] }}</td>
+        <td>{{ l.statut }}</td>
+        <td>{{ l.total }}</td>
+        <td>{{ l.nouvelles }}</td>
+        <td>
+          <details>
+            <summary>{{ l.details | length }} sources</summary>
+            <table class="tableau petit">
+              {% for source, b in l.details | dictsort %}
+              <tr><td>{{ source }}</td><td>{{ b.offres }} offres</td><td>{{ b.stages }} stages</td>
+                  <td>{% if b.erreurs %}<span class="alerte">{{ b.erreurs }} erreur(s)</span>{% endif %}</td></tr>
+              {% for m in b.messages[:5] %}<tr><td></td><td colspan="3" class="discret">{{ m }}</td></tr>{% endfor %}
+              {% endfor %}
+            </table>
+          </details>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="discret">Aucune collecte pour l'instant.</p>
+  {% endif %}
+</section>
+
+<script>
+async function suivre() {
+  const r = await fetch("/api/collecte");
+  const e = await r.json();
+  const bloc = document.getElementById("progression");
+  if (e.en_cours) {
+    bloc.hidden = false;
+    const pct = e.taches ? Math.round(100 * e.faites / e.taches) : 0;
+    document.getElementById("remplissage").style.width = pct + "%";
+    document.getElementById("compteur").textContent = `${e.faites} / ${e.taches}`;
+    document.getElementById("offres").textContent = e.offres;
+    document.getElementById("courant").textContent = e.courant;
+    document.getElementById("erreurs").innerHTML = e.erreurs.map(m => `<li>${m}</li>`).join("");
+    setTimeout(suivre, 1000);
+  } else if (!bloc.hidden) {
+    location.reload();
+  }
+}
+suivre();
+</script>
+{% endblock %}

@@ -18,7 +18,43 @@ create table if not exists profils (
     competences text not null default '[]',
     criteres text not null default '{}'
 );
+create table if not exists offres (
+    id text primary key,
+    source text not null,
+    entreprise text,
+    titre text not null,
+    lieu text,
+    pays text,
+    zone text,
+    url text,
+    date_publication text,
+    description text,
+    contrat_brut text,
+    type_contrat text,
+    est_data integer,
+    cle text,
+    doublon integer not null default 0,
+    premiere_vue text not null,
+    derniere_vue text not null
+);
+create index if not exists offres_cle on offres (cle);
+create index if not exists offres_vue on offres (derniere_vue);
+create table if not exists lancements (
+    id integer primary key autoincrement,
+    debut text not null,
+    fin text,
+    statut text not null,
+    total integer default 0,
+    nouvelles integer default 0,
+    details text not null default '{}'
+);
 """
+
+PRIORITE = {"greenhouse": 0, "lever": 0, "ashby": 0, "smartrecruiters": 0, "workable": 0, "recruitee": 0,
+            "teamtailor": 0, "breezy": 0, "workday": 0, "google_jobs": 1, "france_travail": 2, "adzuna": 2,
+            "jooble": 3, "careerjet": 3}
+COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url", "date_publication",
+            "description", "contrat_brut", "type_contrat", "est_data", "cle"]
 
 
 def chemin_base():
@@ -28,7 +64,7 @@ def chemin_base():
 def connexion():
     chemin = chemin_base()
     chemin.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(chemin)
+    con = sqlite3.connect(chemin, timeout=30)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     return con
@@ -69,6 +105,117 @@ def profil_actuel():
         return en_dict(con.execute(
             "select * from profils where statut = 'valide' order by modifie_le desc, id desc limit 1"
         ).fetchone())
+
+
+def enregistrer_offres(offres):
+    instant = maintenant()
+    nouvelles = 0
+    with connexion() as con:
+        for o in offres:
+            valeurs = [o.get(c) for c in COLONNES]
+            existe = con.execute("select 1 from offres where id = ?", (o["id"],)).fetchone()
+            if existe:
+                con.execute(f"update offres set {', '.join(f'{c} = ?' for c in COLONNES[1:])}, derniere_vue = ? "
+                            "where id = ?", valeurs[1:] + [instant, o["id"]])
+            else:
+                nouvelles += 1
+                con.execute(f"insert into offres ({', '.join(COLONNES)}, premiere_vue, derniere_vue) "
+                            f"values ({', '.join('?' * len(COLONNES))}, ?, ?)", valeurs + [instant, instant])
+    return nouvelles
+
+
+def marquer_doublons():
+    with connexion() as con:
+        lignes = con.execute("select id, source, cle, length(coalesce(description, '')) as taille from offres").fetchall()
+        groupes = {}
+        for l in lignes:
+            groupes.setdefault(l["cle"], []).append(l)
+        con.execute("update offres set doublon = 0")
+        for membres in groupes.values():
+            if len(membres) > 1:
+                membres.sort(key=lambda l: (PRIORITE.get(l["source"], 9), -l["taille"]))
+                con.executemany("update offres set doublon = 1 where id = ?", [(m["id"],) for m in membres[1:]])
+
+
+def debuter_lancement():
+    with connexion() as con:
+        return con.execute("insert into lancements (debut, statut) values (?, 'en cours')", (maintenant(),)).lastrowid
+
+
+def terminer_lancement(identifiant, statut, total, nouvelles, details):
+    with connexion() as con:
+        con.execute("update lancements set fin = ?, statut = ?, total = ?, nouvelles = ?, details = ? where id = ?",
+                    (maintenant(), statut, total, nouvelles, json.dumps(details, ensure_ascii=False), identifiant))
+
+
+def lancements(limite=10):
+    with connexion() as con:
+        lignes = con.execute("select * from lancements order by id desc limit ?", (limite,)).fetchall()
+    resultat = []
+    for l in lignes:
+        d = dict(l)
+        d["details"] = json.loads(d["details"])
+        resultat.append(d)
+    return resultat
+
+
+TRIS = {
+    "recent": "coalesce(date_publication, substr(premiere_vue, 1, 10)) desc, premiere_vue desc",
+    "nouveau": "premiere_vue desc",
+    "entreprise": "lower(entreprise), lower(titre)",
+    "titre": "lower(titre)",
+}
+
+
+def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
+                    page=1, par_page=50, jours=30):
+    conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
+    if stage:
+        conditions.append("type_contrat like 'stage%'")
+    if data:
+        conditions.append("est_data = 1")
+    if source:
+        conditions.append("source = ?")
+        valeurs.append(source)
+    if zone == "Île-de-France":
+        conditions.append("zone = 'Île-de-France'")
+    elif zone == "France":
+        conditions.append("zone in ('Île-de-France', 'France')")
+    if nouvelles:
+        conditions.append("premiere_vue >= (select coalesce(max(debut), '') from lancements where statut != 'en cours')")
+    for mot in texte.split():
+        conditions.append("(titre like ? or entreprise like ? or description like ?)")
+        valeurs += [f"%{mot}%"] * 3
+    ou = " and ".join(conditions)
+    with connexion() as con:
+        total = con.execute(f"select count(*) from offres where {ou}", valeurs).fetchone()[0]
+        lignes = con.execute(
+            f"select id, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
+            f"premiere_vue from offres where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
+            valeurs + [par_page, (page - 1) * par_page]).fetchall()
+    return total, [dict(l) for l in lignes]
+
+
+def debut_dernier_lancement():
+    with connexion() as con:
+        ligne = con.execute("select max(debut) from lancements where statut != 'en cours'").fetchone()
+    return ligne[0] if ligne else None
+
+
+def lire_offre(identifiant):
+    with connexion() as con:
+        ligne = con.execute("select * from offres where id = ?", (identifiant,)).fetchone()
+    return dict(ligne) if ligne else None
+
+
+def statistiques():
+    with connexion() as con:
+        total = con.execute("select count(*) from offres where doublon = 0").fetchone()[0]
+        stages = con.execute("select count(*) from offres where doublon = 0 and type_contrat like 'stage%'").fetchone()[0]
+        stages_data = con.execute("select count(*) from offres where doublon = 0 and type_contrat like 'stage%' "
+                                  "and est_data = 1").fetchone()[0]
+        sources = [r[0] for r in con.execute("select distinct source from offres order by source")]
+    return {"total": total, "stages": stages, "stages_data": stages_data, "sources": sources}
 
 
 def valider_profil(identifiant, competences, criteres):

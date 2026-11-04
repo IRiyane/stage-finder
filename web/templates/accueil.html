@@ -22,7 +22,14 @@
   </section>
   <section class="carte">
     <h2>Offres</h2>
-    <p class="discret">La collecte et le classement des offres arrivent dans les prochaines étapes.</p>
+    {% if stats.total %}
+    <p><strong>{{ stats.stages_data }}</strong> stages data / IA, sur {{ stats.stages }} stages et {{ stats.total }} offres en base.</p>
+    {% if dernier %}<p class="discret">Dernière collecte : {{ dernier.debut | date_fr }} à {{ dernier.debut[11:16] }} ({{ dernier.statut }}, {{ dernier.nouvelles }} nouvelles).</p>{% endif %}
+    <a class="bouton" href="/offres">Voir les offres</a> <a class="bouton secondaire" href="/collecte">Nouvelle collecte</a>
+    {% else %}
+    <p>La base est vide.</p>
+    <a class="bouton" href="/collecte">Lancer une collecte</a>
+    {% endif %}
   </section>
 {% else %}
   <section class="carte">

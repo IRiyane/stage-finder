@@ -1,0 +1,160 @@
+import pytest
+
+from src import base
+from src.nettoyage import cle_doublon, date_iso, enrichir, est_data, type_contrat, zone
+from src.sources import ats
+
+
+class Reponse:
+    def __init__(self, donnees=None, contenu=b"", statut=200):
+        self.donnees, self.content, self.status_code = donnees, contenu, statut
+        self.ok = statut < 400
+
+    def json(self):
+        return self.donnees
+
+    def raise_for_status(self):
+        if not self.ok:
+            raise RuntimeError(self.status_code)
+
+
+class Session:
+    def __init__(self, reponses):
+        self.reponses = reponses
+        self.headers = {"User-Agent": "test"}
+
+    def _trouver(self, url, argument):
+        for motif, reponse in self.reponses.items():
+            if motif in url:
+                return reponse(argument) if callable(reponse) else reponse
+        return Reponse(statut=404)
+
+    def get(self, url, **kwargs):
+        return self._trouver(url, url)
+
+    def post(self, url, json=None, **kwargs):
+        return self._trouver(url, json)
+
+
+def test_zone():
+    assert zone("Paris, France") == "Île-de-France"
+    assert zone("Courbevoie") == "Île-de-France"
+    assert zone("92400 Courbevoie") == "Île-de-France"
+    assert zone("Lyon") == "France"
+    assert zone("Toulouse, Occitanie, France") == "France"
+    assert zone("London, United Kingdom") == "étranger"
+    assert zone("Berlin", "DE") == "étranger"
+    assert zone("Remote") == "inconnue"
+    assert zone("Remote", "FR") == "France"
+
+
+def test_type_contrat_et_domaine():
+    assert type_contrat("STAGE - Data Analyst F/H") == "stage"
+    assert type_contrat("Data Scientist Intern") == "stage"
+    assert type_contrat("Alternance - Data Engineer") == "alternance"
+    assert type_contrat("Data Engineer", "Internship") == "stage"
+    assert type_contrat("Data Engineer", "CDI") == "autre"
+    assert est_data("Stage - Ingénieur IA générative")
+    assert est_data("Machine Learning Engineer Intern")
+    assert not est_data("Stage - Chargé de communication")
+    assert not est_data("Stage comptabilité")
+
+
+def test_dates_et_doublons():
+    assert date_iso("2026-10-12T08:00:00Z") == "2026-10-12"
+    assert date_iso(1760000000000) is not None
+    assert date_iso("Tue, 03 Nov 2026 19:37:57 +0100") == "2026-11-03"
+    assert date_iso("Posted 3 Days Ago") is not None
+    assert cle_doublon("Thales SA", "STAGE - Data Analyst (F/H)") == cle_doublon("Thales", "Data Analyst H/F")
+
+
+def test_detection_ats_par_url():
+    assert ats.depuis_url("https://jobs.lever.co/mistral")["ats"] == "lever"
+    assert ats.depuis_url("https://jobs.eu.lever.co/spendesk")["hote"] == "api.eu.lever.co"
+    assert ats.depuis_url("https://job-boards.greenhouse.io/datadog")["slug"] == "datadog"
+    assert ats.depuis_url("https://jobs.ashbyhq.com/alan/abc")["slug"] == "alan"
+    assert ats.depuis_url("https://exemple.teamtailor.com/jobs")["slug"] == "exemple"
+    workday = ats.depuis_url("https://thales.wd3.myworkdayjobs.com/fr-FR/Careers", "Thales")
+    assert (workday["tenant"], workday["site"], workday["nom"]) == ("thales", "Careers", "Thales")
+    assert ats.depuis_url("https://www.exemple.com/carrieres") is None
+
+
+def test_facette_france_workday():
+    facettes = [
+        {"facetParameter": "jobFamilyGroup", "values": [{"descriptor": "Data", "id": "x"}]},
+        {"facetParameter": "locationMainGroup", "values": [
+            {"facetParameter": "locationCountry", "values": [{"descriptor": "France", "id": "FR1"}]},
+            {"facetParameter": "locations", "values": [{"descriptor": "France", "id": "FR2"}]},
+        ]},
+    ]
+    assert ats.facette_pays(facettes) == ("locationCountry", "FR1")
+
+
+def test_lecteurs_greenhouse_lever_ashby():
+    s = Session({
+        "boards-api.greenhouse.io": Reponse({"jobs": [
+            {"title": "Data Science Intern", "absolute_url": "https://g/1", "location": {"name": "Paris"},
+             "updated_at": "2026-10-01T00:00:00Z", "content": "&lt;p&gt;Python&lt;/p&gt;"},
+            {"title": "Sales", "absolute_url": "https://g/2", "location": {"name": "New York"}}]}),
+        "api.lever.co": Reponse(statut=404),
+        "api.eu.lever.co": Reponse([{"text": "Stage Data Analyst", "hostedUrl": "https://l/1", "country": "FR",
+                                     "categories": {"location": "Paris", "commitment": "Stage"},
+                                     "descriptionPlain": "SQL", "createdAt": 1760000000000}]),
+        "api.ashbyhq.com": Reponse({"jobs": [{"title": "ML Intern", "jobUrl": "https://a/1", "location": "Lyon",
+                                              "employmentType": "Intern", "descriptionPlain": "PyTorch",
+                                              "address": {"postalAddress": {"addressCountry": "France"}}}]}),
+    })
+    gh = ats.en_france(ats.greenhouse(s, {"nom": "G", "slug": "g"}))
+    assert [o["titre"] for o in gh] == ["Data Science Intern"]
+    assert "Python" in enrichir(gh[0])["description"]
+    lv = ats.lever(s, {"nom": "L", "slug": "l"})
+    assert lv[0]["pays"] == "FR" and lv[0]["contrat_brut"] == "Stage"
+    ab = ats.ashby(s, {"nom": "A", "slug": "a"})
+    assert enrichir(ab[0])["type_contrat"] == "stage" and ab[0]["pays"] == "France"
+
+
+def test_lecteur_workday_pagination():
+    def jobs(corps):
+        if corps["searchText"] == "":
+            return Reponse({"total": 50, "facets": [{"facetParameter": "Location_Country",
+                                                     "values": [{"descriptor": "France", "id": "FR"}]}]})
+        if corps["searchText"] != "stage":
+            return Reponse({"total": 0, "jobPostings": []})
+        assert corps["appliedFacets"] == {"Location_Country": ["FR"]}
+        debut = corps["offset"]
+        postes = [{"title": f"Stage Data {i}", "externalPath": f"/job/Paris/{i}", "locationsText": "Paris"}
+                  for i in range(debut, min(debut + 20, 45))]
+        return Reponse({"total": 45 if debut == 0 else 0, "jobPostings": postes})
+
+    s = Session({"/jobs": jobs, "/job/": Reponse({"jobPostingInfo": {"jobDescription": "<p>Python</p>"}})})
+    offres = ats.workday(s, {"nom": "W", "hote": "w.wd3.myworkdayjobs.com", "tenant": "w", "site": "Careers"})
+    assert len(offres) == 45
+    assert offres[0]["url"] == "https://w.wd3.myworkdayjobs.com/Careers/job/Paris/0"
+    assert "Python" in offres[0]["description"]
+
+
+@pytest.fixture
+def base_temporaire(tmp_path, monkeypatch):
+    monkeypatch.setenv("STAGE_FINDER_BASE", str(tmp_path / "test.db"))
+
+
+def test_enregistrement_doublons_et_recherche(base_temporaire):
+    offres = [
+        enrichir({"source": "adzuna", "entreprise": "Thales", "titre": "Stage Data Analyst H/F", "url": "u1",
+                  "lieu": "Paris", "pays": "France", "description": "court"}),
+        enrichir({"source": "workday", "entreprise": "Thales", "titre": "STAGE - Data Analyst (F/H)", "url": "u2",
+                  "lieu": "Vélizy", "pays": "France", "description": "description complète"}),
+        enrichir({"source": "greenhouse", "entreprise": "X", "titre": "Stage Communication", "url": "u3",
+                  "lieu": "Lyon", "pays": None}),
+    ]
+    assert base.enregistrer_offres(offres) == 3
+    assert base.enregistrer_offres(offres[:1]) == 0
+    base.marquer_doublons()
+    total, liste = base.chercher_offres()
+    assert total == 1 and liste[0]["source"] == "workday"
+    total, _ = base.chercher_offres(data=False)
+    assert total == 2
+    total, _ = base.chercher_offres(texte="complète", data=False)
+    assert total == 1
+    total, _ = base.chercher_offres(zone="Île-de-France", data=False)
+    assert total == 1
