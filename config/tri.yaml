@@ -2,3 +2,12 @@
 
 # Écart accepté (en mois) entre la date de début de l'offre et celle du profil avant d'afficher un avertissement.
 tolerance_debut_mois: 1
+
+# Répartition du score sur 100 :
+# - similarite : ressemblance entre le texte de l'offre et celui du CV (TF-IDF), relative à l'offre la plus proche ;
+# - competences : part des compétences demandées par l'offre qui sont dans le profil validé ;
+# - titre : 1 si le titre est fortement data / IA, 0,5 s'il l'est faiblement, 0 sinon.
+poids:
+  similarite: 40
+  competences: 35
+  titre: 25

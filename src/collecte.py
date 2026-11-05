@@ -9,7 +9,7 @@ from urllib.parse import quote, quote_plus
 import yaml
 from dotenv import load_dotenv
 
-from src import base, regles
+from src import base, regles, score
 from src.nettoyage import enrichir
 from src.reseau import session
 from src.sources import agregateurs, ats
@@ -125,6 +125,7 @@ def collecter():
         statut = "terminé" if total else "échec"
         base.marquer_doublons()
         regles.reanalyser()
+        score.recalculer()
     except Exception as erreur:
         noter_erreur(details, "collecte", "lancement", erreur)
     finally:

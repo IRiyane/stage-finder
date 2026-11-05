@@ -1,0 +1,36 @@
+# Entreprises de services du numérique (ESN) et sociétés d'ingénierie qui placent leurs consultants chez des clients.
+# Une offre dont l'entreprise contient l'un de ces noms reçoit l'étiquette « ESN » (le reste du nom peut varier :
+# « Capgemini Engineering », « Sopra Steria Group »…). Ajouter ou retirer des noms librement.
+esn:
+  - Accenture
+  - Akkodis
+  - Alten
+  - Altran
+  - Assystem
+  - Astek
+  - Atos
+  - Aubay
+  - Ausy
+  - Business & Decision
+  - Capgemini
+  - CGI
+  - Davidson
+  - Devoteam
+  - Eviden
+  - Expleo
+  - Extia
+  - Groupe Open
+  - Inetum
+  - Infotel
+  - Keyrus
+  - Micropole
+  - Modis
+  - Neurones
+  - Onepoint
+  - Segula
+  - SII
+  - Sogeti
+  - Sopra Steria
+  - Talan
+  - Umanis
+  - Viveris

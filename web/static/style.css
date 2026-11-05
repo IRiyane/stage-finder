@@ -146,6 +146,8 @@ details summary { cursor: pointer; font-weight: 600; }
 .badge.nouveau { background: #2f5bea; color: #fff; font-weight: 600; }
 .badge.attention { background: var(--attention); }
 .badge.ecartee { background: #fdecea; color: #b3261e; }
+.badge.score { background: #eef6ee; color: #2e7d32; font-weight: 600; }
+.offre-badges { display: flex; gap: 0.3rem; flex-shrink: 0; }
 .offre-regles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
 
 .pagination { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-bottom: 2rem; }

@@ -88,6 +88,24 @@ domaine majoritairement data / IA.
   que Riyane colle.
 - 31 tests (7 dans `tests/test_regles.py`).
 
+**5 nov. — phase 2b, 2c, 2d : score, compétences manquantes, ESN, offres peut-être fermées**
+- Riyane veut qu'une phase validée soit faite en entier, avec une seule relecture et un seul rapport à la fin.
+- `src/score.py` : score sur 100 = similarité TF-IDF (Python pur, sans dépendance) entre le texte de l'offre et celui
+  du CV (compétences validées, accroche, titres et puces des projets, expériences et formations), rapportée à l'offre
+  la plus proche, 40 ; part des compétences demandées par l'offre présentes dans le profil **validé**, 35 ; titre
+  fortement data/IA (1) ou faiblement (0,5), 25. Poids dans `config/tri.yaml`. Détail stocké dans `score_detail`.
+  Recalculé à la fin de chaque collecte et à la validation du profil (quelques secondes, en direct) ; sans profil validé,
+  pas de score. Tri « Pertinence » par défaut quand un profil est validé.
+- Compétences demandées : `regles.competences_demandees()` cherche les synonymes du référentiel dans l'offre, sans les
+  sigles ambigus (R6.4) ; stockées dans la colonne `competences`. La fiche affiche celles que le profil a et celles
+  qui manquent (information seulement, le profil n'est jamais modifié).
+- ESN : `config/esn.yaml` (32 noms) ; colonne `esn` ; étiquette « ESN » et case « Masquer les ESN ».
+- « Peut-être fermée » : offre d'ATS non revue à la dernière collecte alors qu'une autre offre de la même entreprise
+  (même source) l'a été ; calculé à l'affichage (index `offres_entreprise_vue`).
+- `python -m src.regles` relit les offres puis recalcule les scores.
+- Temps mesurés sur 5 000 offres fictives : relecture ~2 à 4 ms par offre, scores ~11 s, page Offres < 1 s, y compris les pages lointaines (index sur source, entreprise, derniere_vue).
+- 35 tests (4 dans `tests/test_score.py`).
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -109,8 +127,16 @@ domaine majoritairement data / IA.
 9. Phase 2a, conseils de relecture non retenus pour l'instant (à reprendre si besoin) :
    - « Au début de notre aventure, en mars 2015 » donne une date de début 2015-03 (ignorer les années passées) ;
    - « dernière année de licence » est écarté comme M2 (limiter à master / école d'ingénieur) ;
-   - « pas de stage de césure » fait passer un fin d'études strict en simple avertissement (formes négatives) ;
-   - la liste des étapes du README ne montre pas l'avancement partiel de la phase 2.
+   - « pas de stage de césure » fait passer un fin d'études strict en simple avertissement (formes négatives).
+   Phase 2b-2d, conseils non retenus :
+   - README, tableau « Modifier le site » : ajouter les renvois vers `regles.competences_demandees`,
+     `config/referentiel_competences.yaml` et `base.PEUT_ETRE_FERMEE` ;
+   - `config/esn.yaml` : « Davidson » et « Neurones » peuvent toucher d'autres sociétés (préciser les noms) ;
+   - `valider()` : si `score.recalculer()` échoue (verrou SQLite pendant une collecte), le profil est enregistré
+     mais la page renvoie une erreur 500 (entourer d'un `try/except`).
+10. Score : la similarité est relative à l'offre la plus proche (la meilleure a toujours 40) ; le score n'a donc de sens
+    qu'en comparaison. Les embeddings locaux (`multilingual-e5-small`) restent une piste, au prix d'une dépendance
+    lourde (torch). Le recalcul à la validation du profil se fait en direct (la page attend quelques secondes).
 
 ## Prochaines étapes (ordre proposé, à valider avec Riyane avant chaque étape)
 
@@ -118,12 +144,7 @@ domaine majoritairement data / IA.
 2. Tester chaque agrégateur dès que les clés sont dans `.env` ; ajuster les lecteurs sur les vraies réponses.
 3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
    Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.
-4. **Phase 2 — tri selon le profil** (2a faite) :
-   - 2b : score sur 100 : similarité TF-IDF en Python pur 40 % (embeddings `multilingual-e5-small` plus tard,
-     dépendance lourde), compétences validées trouvées dans l'offre 35 %, titre fortement data/IA 25 % ;
-     tri « pertinence » et détail du score affiché ;
-   - 2c : compétences demandées que le profil n'a pas, affichées comme des manques ;
-   - 2d : classement ESN / client final (`config/esn.yaml`) ; « peut-être fermée » si non revue à la dernière collecte.
+4. **Phase 2 — tri selon le profil** : faite (2a à 2d). Ajuster les règles sur des offres réelles.
 5. **Phase 3** : suivi des candidatures (statuts, notes, dates), offres écartées avec raison et bouton « repêcher »,
    tableau de bord, page « compétences les plus demandées comparées aux miennes ».
 6. **Phase 4** : SuccessFactors, autres tenants Workday, découverte via Common Crawl, distance depuis Courbevoie

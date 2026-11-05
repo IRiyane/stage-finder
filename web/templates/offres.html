@@ -16,6 +16,7 @@
     {% for s in stats.sources %}<option value="{{ s }}" {{ "selected" if filtres.source == s }}>{{ s }}</option>{% endfor %}
   </select>
   <select name="tri">
+    <option value="pertinence" {{ "selected" if filtres.tri == "pertinence" }}>Pertinence (score)</option>
     <option value="recent" {{ "selected" if filtres.tri == "recent" }}>Plus récentes</option>
     <option value="nouveau" {{ "selected" if filtres.tri == "nouveau" }}>Vues en premier récemment</option>
     <option value="entreprise" {{ "selected" if filtres.tri == "entreprise" }}>Entreprise (A → Z)</option>
@@ -25,6 +26,7 @@
   <label class="case"><input type="checkbox" name="data" value="1" {{ "checked" if filtres.data }}> Data / IA seulement</label>
   <label class="case"><input type="checkbox" name="nouvelles" value="1" {{ "checked" if filtres.nouvelles }}> Nouvelles</label>
   <label class="case"><input type="checkbox" name="ecartees" value="1" {{ "checked" if filtres.ecartees }}> Voir aussi les écartées</label>
+  <label class="case"><input type="checkbox" name="sans_esn" value="1" {{ "checked" if filtres.sans_esn }}> Masquer les ESN</label>
   <button class="bouton" type="submit">Filtrer</button>
   <a class="bouton secondaire" href="/offres">Réinitialiser</a>
 </form>
@@ -41,19 +43,27 @@
   <article class="offre">
     <div class="offre-tete">
       <a class="offre-titre" href="/offres/{{ o.id }}">{{ o.titre }}</a>
-      {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
+      <span class="offre-badges">
+        {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
+        {% if o.score is not none %}<span class="badge score" title="similarité {{ o.detail_score.similarite }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}">{{ o.score }} / 100</span>{% endif %}
+      </span>
     </div>
     <div class="offre-infos">
       <strong>{{ o.entreprise or "Entreprise non précisée" }}</strong>
       · {{ o.lieu[:60] if o.lieu else "lieu non précisé" }}
       · <span class="badge zone-{{ 'idf' if o.zone == 'Île-de-France' else 'fr' if o.zone == 'France' else 'autre' }}">{{ o.zone }}</span>
       {% if o.type_contrat == "stage ?" %}<span class="badge attention">stage à confirmer</span>{% endif %}
+      {% if o.esn %}<span class="badge">ESN</span>{% endif %}
     </div>
-    {% if o.exclusion or o.avertissements %}
+    {% if o.exclusion or o.avertissements or o.peut_etre_fermee %}
     <div class="offre-regles">
       {% if o.exclusion %}<span class="badge ecartee">écartée : {{ o.exclusion }}</span>{% endif %}
+      {% if o.peut_etre_fermee %}<span class="badge ecartee">peut-être fermée</span>{% endif %}
       {% for a in o.avertissements %}<span class="badge attention">{{ a }}</span>{% endfor %}
     </div>
+    {% endif %}
+    {% if o.competences_manquantes %}
+    <div class="offre-pied discret">Compétences demandées absentes de ton profil : {{ o.competences_manquantes | join(", ") }}</div>
     {% endif %}
     <div class="offre-pied discret">
       {{ o.source }} · publiée {{ o.date_publication | date_fr if o.date_publication else "date inconnue" }}

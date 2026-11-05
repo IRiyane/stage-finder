@@ -37,6 +37,8 @@ Le serveur est lancé avec `--reload` :
 | Lecture de chaque source | `src/sources/ats.py` (ATS), `src/sources/agregateurs.py` (API à clé) |
 | Détection stage / data-IA / zone | `src/nettoyage.py` (listes de mots et de villes en haut du fichier) |
 | Offres écartées (fin d'études, M2) et avertissements (niveau, durée, début, zone) | `src/regles.py` (expressions en haut du fichier) ; tolérance sur la date de début : `config/tri.yaml` |
+| Score sur 100 et compétences demandées / manquantes | `src/score.py` ; répartition des points : `config/tri.yaml` |
+| Liste des ESN (étiquette « ESN », case « Masquer les ESN ») | `config/esn.yaml` |
 | Déroulement de la collecte | `src/collecte.py` |
 | Couleurs, tailles, mise en page | `web/static/style.css` (variables en haut du fichier) |
 | Lecture du CV (sections, dates, compétences) | `src/lecture_cv.py` |
@@ -51,8 +53,14 @@ Page **Collecte** du site, bouton **Lancer la collecte** : la barre de progressi
 Une collecte complète prend quelques minutes (Thales et Airbus sont les plus longs).
 En ligne de commande : `.venv\Scripts\python -m src.collecte`.
 
-À la fin de chaque collecte, toutes les offres sont relues par `src/regles.py` (offres écartées, durée, date de début).
-Après une modification de ces règles, pour relire les offres sans recollecter : `.venv\Scripts\python -m src.regles`.
+À la fin de chaque collecte, toutes les offres de stage sont relues par `src/regles.py` (offres écartées, durée,
+date de début, compétences demandées, ESN), puis le score de chacune est recalculé sur ton profil validé
+(`src/score.py`). Le score est aussi recalculé quand tu valides ton profil.
+Après une modification des règles ou des réglages, pour tout recalculer sans recollecter :
+`.venv\Scripts\python -m src.regles`.
+
+Une offre d'ATS marquée « peut-être fermée » n'a pas été revue lors de la dernière collecte alors que d'autres offres
+de la même entreprise l'ont été.
 
 Sources utilisées, toutes légales (aucun scraping de LinkedIn, Indeed ni Welcome to the Jungle) :
 
@@ -110,7 +118,8 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 - [x] Phase 0 : installation, serveur, lecture du CV, validation du profil
 - [x] Phase 1 : collecte des offres (ATS, agrégateurs), page Offres avec recherche, filtres et tri
 - [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, adresse dans `.env`)
-- [ ] Phase 2 : règles bac+4 / dates / durée, score sur ton profil, compétences manquantes
-- [ ] Phase 3 : suivi des candidatures, offres écartées, tableau de bord
+- [x] Phase 2 : offres écartées et avertissements (bac+4, dates, durée), score sur ton profil, compétences manquantes,
+  ESN, offres peut-être fermées
+- [ ] Phase 3 : suivi des candidatures, bouton « repêcher » une offre écartée, tableau de bord
 - [ ] Phase 4 : nouvelles sources, vérification des offres encore ouvertes
 - [ ] Phase 5 : CV adapté par offre, sans rien inventer

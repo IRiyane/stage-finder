@@ -39,6 +39,7 @@ create table if not exists offres (
 );
 create index if not exists offres_cle on offres (cle);
 create index if not exists offres_vue on offres (derniere_vue);
+create index if not exists offres_entreprise_vue on offres (source, entreprise, derniere_vue);
 create table if not exists lancements (
     id integer primary key autoincrement,
     debut text not null,
@@ -56,7 +57,19 @@ PRIORITE = {"greenhouse": 0, "lever": 0, "ashby": 0, "smartrecruiters": 0, "work
 COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url", "date_publication",
             "description", "contrat_brut", "type_contrat", "est_data", "cle"]
 COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer", "duree_max": "integer",
-                    "date_debut": "text"}
+                    "date_debut": "text", "competences": "text", "esn": "integer"}
+COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
+ATS = [source for source, rang in PRIORITE.items() if rang == 0]
+PEUT_ETRE_FERMEE = (
+    f"(source in ({', '.join('?' * len(ATS))}) and derniere_vue < ? and exists (select 1 from offres autre "
+    "where autre.source = offres.source and autre.entreprise is offres.entreprise and autre.derniere_vue >= ?)) "
+    "as peut_etre_fermee"
+)
+
+
+def valeurs_fermee():
+    debut = debut_dernier_lancement() or ""
+    return ATS + [debut, debut]
 
 
 def chemin_base():
@@ -70,7 +83,7 @@ def connexion():
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
     existantes = {ligne[1] for ligne in con.execute("pragma table_info(offres)")}
-    for nom, type_sql in COLONNES_ANALYSE.items():
+    for nom, type_sql in (COLONNES_ANALYSE | COLONNES_SCORE).items():
         if nom not in existantes:
             con.execute(f"alter table offres add column {nom} {type_sql}")
     return con
@@ -146,7 +159,7 @@ def marquer_doublons():
 def textes_offres():
     with connexion() as con:
         return [dict(l) for l in con.execute(
-            "select id, titre, description from offres where type_contrat like 'stage%'")]
+            "select id, titre, entreprise, description, competences from offres where type_contrat like 'stage%'")]
 
 
 def enregistrer_analyses(analyses):
@@ -154,6 +167,12 @@ def enregistrer_analyses(analyses):
     with connexion() as con:
         con.executemany(f"update offres set {', '.join(f'{n} = ?' for n in noms)} where id = ?",
                         [[a[n] for n in noms] + [a["id"]] for a in analyses])
+
+
+def enregistrer_scores(scores):
+    with connexion() as con:
+        con.executemany("update offres set score = ?, score_detail = ? where id = ?",
+                        [(s["score"], s["score_detail"], s["id"]) for s in scores])
 
 
 def debuter_lancement():
@@ -184,13 +203,16 @@ TRIS = {
     "entreprise": "lower(entreprise), lower(titre)",
     "titre": "lower(titre)",
 }
+TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 
 
 def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
-                    page=1, par_page=50, jours=30, ecartees=False):
+                    page=1, par_page=50, jours=30, ecartees=False, sans_esn=False):
     conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
     if not ecartees:
         conditions.append("exclusion is null")
+    if sans_esn:
+        conditions.append("coalesce(esn, 0) = 0")
     if stage:
         conditions.append("type_contrat like 'stage%'")
     if data:
@@ -212,8 +234,9 @@ def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvell
         total = con.execute(f"select count(*) from offres where {ou}", valeurs).fetchone()[0]
         lignes = con.execute(
             f"select id, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
-            f"premiere_vue, {', '.join(COLONNES_ANALYSE)} from offres where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
-            valeurs + [par_page, (page - 1) * par_page]).fetchall()
+            f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, {PEUT_ETRE_FERMEE} from offres "
+            f"where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
+            valeurs_fermee() + valeurs + [par_page, (page - 1) * par_page]).fetchall()
     return total, [dict(l) for l in lignes]
 
 
@@ -225,7 +248,8 @@ def debut_dernier_lancement():
 
 def lire_offre(identifiant):
     with connexion() as con:
-        ligne = con.execute("select * from offres where id = ?", (identifiant,)).fetchone()
+        ligne = con.execute(f"select *, {PEUT_ETRE_FERMEE} from offres where id = ?",
+                            valeurs_fermee() + [identifiant]).fetchone()
     return dict(ligne) if ligne else None
 
 

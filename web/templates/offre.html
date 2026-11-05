@@ -6,7 +6,7 @@
 
 <section class="carte">
   <dl class="infos">
-    <dt>Entreprise</dt><dd>{{ offre.entreprise or "non précisée" }}</dd>
+    <dt>Entreprise</dt><dd>{{ offre.entreprise or "non précisée" }}{% if offre.esn %} <span class="badge">ESN</span>{% endif %}</dd>
     <dt>Lieu</dt><dd>{{ offre.lieu or "non précisé" }} ({{ offre.zone }})</dd>
     <dt>Contrat</dt><dd>{{ offre.type_contrat }}{% if offre.contrat_brut %} · {{ offre.contrat_brut }}{% endif %}</dd>
     <dt>Début indiqué</dt><dd>{{ offre.date_debut | mois_fr }}</dd>
@@ -15,13 +15,29 @@
     <dt>Source</dt><dd>{{ offre.source }}</dd>
     <dt>Vue la première fois</dt><dd>{{ offre.premiere_vue | date_fr }}</dd>
   </dl>
-  {% if offre.exclusion or offre.avertissements %}
+  {% if offre.exclusion or offre.avertissements or offre.peut_etre_fermee %}
   <p class="offre-regles">
     {% if offre.exclusion %}<span class="badge ecartee">écartée : {{ offre.exclusion }}</span>{% endif %}
+    {% if offre.peut_etre_fermee %}<span class="badge ecartee">peut-être fermée (non revue à la dernière collecte)</span>{% endif %}
     {% for a in offre.avertissements %}<span class="badge attention">{{ a }}</span>{% endfor %}
   </p>
   {% endif %}
   <a class="bouton" href="{{ offre.url }}" target="_blank" rel="noopener">Voir l'offre sur le site ↗</a>
+</section>
+
+<section class="carte">
+  <h2>Correspondance avec ton profil</h2>
+  {% if offre.score is not none %}
+  <p><strong>{{ offre.score }} / 100</strong> :
+    similarité avec ton CV {{ offre.detail_score.similarite }},
+    compétences {{ offre.detail_score.competences }},
+    titre data / IA {{ offre.detail_score.titre }}.</p>
+  {% else %}
+  <p class="discret">Pas de score : valide ton profil, ou relance une collecte.</p>
+  {% endif %}
+  {% if offre.competences_trouvees %}<p>Compétences demandées que tu as : {{ offre.competences_trouvees | join(", ") }}</p>{% endif %}
+  {% if offre.competences_manquantes %}<p>Compétences demandées absentes de ton profil : {{ offre.competences_manquantes | join(", ") }}</p>{% endif %}
+  {% if not offre.competences_trouvees and not offre.competences_manquantes %}<p class="discret">Aucune compétence du référentiel reconnue dans l'offre.</p>{% endif %}
 </section>
 
 <section class="carte">

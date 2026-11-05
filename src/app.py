@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import datetime
 from pathlib import Path
@@ -10,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 
 from dotenv import load_dotenv
 
-from src import base, collecte, regles
+from src import base, collecte, regles, score
 from src.lecture_cv import lire_cv
 from src.sources import agregateurs
 
@@ -34,11 +35,17 @@ pages.env.filters["date_fr"] = date_fr
 pages.env.filters["mois_fr"] = regles.mois_fr
 
 
-def ajouter_avertissements(offres):
-    criteres = (base.profil_actuel() or {}).get("criteres") or {}
+def completer(offres):
+    profil = base.profil_actuel() or {}
+    criteres = profil.get("criteres") or {}
+    miennes = {c.lower() for c in profil.get("competences") or []}
     tolerance = regles.tolerance_debut()
     for o in offres:
         o["avertissements"] = regles.avertissements(o, criteres, tolerance)
+        demandees = json.loads(o.get("competences") or "[]")
+        o["competences_trouvees"] = [c for c in demandees if c.lower() in miennes]
+        o["competences_manquantes"] = [c for c in demandees if c.lower() not in miennes]
+        o["detail_score"] = json.loads(o.get("score_detail") or "{}")
     return offres
 
 
@@ -117,6 +124,7 @@ def valider(
         "toute_la_france": bool(toute_la_france),
     }
     base.valider_profil(identifiant, choisies, criteres)
+    score.recalculer()
     return RedirectResponse("/cv?enregistre=1", status_code=303)
 
 
@@ -142,14 +150,16 @@ def api_collecte():
 
 @app.get("/offres")
 def page_offres(request: Request, q: str = "", source: str = "", zone: str = "", stage: str = "", data: str = "",
-                nouvelles: str = "", tri: str = "recent", page: int = 1, f: str = "", ecartees: str = ""):
+                nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", ecartees: str = "",
+                sans_esn: str = ""):
+    tri = tri or ("pertinence" if base.profil_actuel() else "recent")
     filtres = {"q": q, "source": source, "zone": zone, "tri": tri,
                "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
-               "ecartees": bool(ecartees)}
+               "ecartees": bool(ecartees), "sans_esn": bool(sans_esn)}
     total, offres = base.chercher_offres(q, source, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
-                                         tri, max(page, 1), ecartees=filtres["ecartees"])
+                                         tri, max(page, 1), ecartees=filtres["ecartees"], sans_esn=filtres["sans_esn"])
     return pages.TemplateResponse(request, "offres.html", {
-        "offres": ajouter_avertissements(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
+        "offres": completer(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
         "stats": base.statistiques(), "base_url": "/offres?" + urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
         "debut_dernier": base.debut_dernier_lancement(),
@@ -161,4 +171,4 @@ def page_offre(request: Request, identifiant: str):
     offre = base.lire_offre(identifiant)
     if not offre:
         return RedirectResponse("/offres", status_code=303)
-    return pages.TemplateResponse(request, "offre.html", {"offre": ajouter_avertissements([offre])[0]})
+    return pages.TemplateResponse(request, "offre.html", {"offre": completer([offre])[0]})

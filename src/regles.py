@@ -1,3 +1,4 @@
+import json
 import re
 import unicodedata
 from pathlib import Path
@@ -5,12 +6,13 @@ from pathlib import Path
 import yaml
 
 from src import base
-from src.lecture_cv import MOIS, RE_MOIS
+from src.lecture_cv import MOIS, RE_MOIS, charger_referentiel
 
 RACINE = Path(__file__).resolve().parent.parent
 
 NOMS_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
              "septembre", "octobre", "novembre", "décembre"]
+RE_JETON = re.compile(r"[a-z0-9+#]+")
 RE_DATE = re.compile(
     rf"\b(?:\d{{1,2}}(?:er)? )?({RE_MOIS}) (20\d\d)\b"
     r"|\b\d{1,2}/(\d{1,2})/(20\d\d)\b|\b(\d{1,2})/(20\d\d)\b|\b(20\d\d)-(\d{2})\b"
@@ -107,13 +109,13 @@ def en_ascii(texte):
     return re.sub(r"[ \t\r\f\v]+", " ", texte.lower()).strip()
 
 
-def analyser(titre, description):
+def analyser(titre, description, index=None):
     titre = sans_points_de_mois(en_ascii(titre or ""))
     texte = titre + "\n" + en_ascii((description or "").replace("\n", " . "))
     exclusion, avertissement = niveau(texte)
     mini, maxi = duree(texte)
     return {"exclusion": exclusion, "niveau": avertissement, "duree_min": mini, "duree_max": maxi,
-            "date_debut": date_debut(titre, texte)}
+            "date_debut": date_debut(titre, texte), "competences": competences_demandees(texte, index or {})}
 
 
 def mois_fr(valeur):
@@ -124,10 +126,43 @@ def mois_fr(valeur):
         return valeur or "non précisé"
 
 
+def lire_config(nom):
+    chemin = RACINE / "config" / nom
+    return (yaml.safe_load(chemin.read_text(encoding="utf-8")) if chemin.exists() else None) or {}
+
+
 def tolerance_debut():
-    chemin = RACINE / "config" / "tri.yaml"
-    reglages = yaml.safe_load(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
-    return (reglages or {}).get("tolerance_debut_mois", 1)
+    return lire_config("tri.yaml").get("tolerance_debut_mois", 1)
+
+
+def index_competences():
+    index = {}
+    for r in charger_referentiel():
+        if not r["exact"]:
+            index.setdefault(tuple(RE_JETON.findall(r["synonyme"])), r["nom"])
+    return index
+
+
+def competences_demandees(texte, index):
+    suites = {}
+    for cle, nom in index.items():
+        suites.setdefault(cle[0], []).append((cle, nom))
+    jetons = RE_JETON.findall(texte)
+    trouvees = set()
+    for i, jeton in enumerate(jetons):
+        for cle, nom in suites.get(jeton, ()):
+            if tuple(jetons[i:i + len(cle)]) == cle:
+                trouvees.add(nom)
+    return sorted(trouvees)
+
+
+def noms_esn():
+    return [" ".join(RE_JETON.findall(en_ascii(nom))) for nom in lire_config("esn.yaml").get("esn") or []]
+
+
+def est_esn(entreprise, esn):
+    nom = f" {' '.join(RE_JETON.findall(en_ascii(entreprise or '')))} "
+    return any(f" {e} " in nom for e in esn)
 
 
 def ecart_mois(a, b):
@@ -151,10 +186,17 @@ def avertissements(offre, criteres, tolerance=1):
 
 
 def reanalyser():
-    analyses = [dict(analyser(o["titre"], o["description"]), id=o["id"]) for o in base.textes_offres()]
+    index, esn = index_competences(), noms_esn()
+    analyses = []
+    for o in base.textes_offres():
+        analyse = analyser(o["titre"], o["description"], index)
+        analyse.update(id=o["id"], esn=int(est_esn(o["entreprise"], esn)),
+                       competences=json.dumps(analyse["competences"], ensure_ascii=False))
+        analyses.append(analyse)
     base.enregistrer_analyses(analyses)
     return len(analyses)
 
 
 if __name__ == "__main__":
-    print(f"{reanalyser()} offres analysées.")
+    from src import score
+    print(f"{reanalyser()} offres analysées, {score.recalculer()} scores calculés.")
