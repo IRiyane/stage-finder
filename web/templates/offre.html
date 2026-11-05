@@ -4,8 +4,8 @@
 <p><a href="javascript:history.back()">← Retour aux offres</a></p>
 <div class="ligne-titre">
   <h1>{{ offre.titre }}</h1>
-  <form method="post" action="/offres/{{ offre.id }}/enregistrer">
-    {% with o = {"enregistree": suivi.enregistree} %}{% include "bouton_enregistrer.html" %}{% endwith %}
+  <form method="post" action="/offres/{{ offre.id }}/suivre">
+    {% with o = {"statut": suivi.statut} %}{% include "bouton_suivre.html" %}{% endwith %}
   </form>
 </div>
 
@@ -41,16 +41,10 @@
           {% for s in statuts %}<option value="{{ s }}" {{ "selected" if suivi.statut == s }}>{{ s }}</option>{% endfor %}
         </select>
       </label>
-      <label>Date de candidature
-        <input type="date" name="date_candidature" value="{{ suivi.date_candidature or '' }}">
-      </label>
-      <label>Date de relance prévue
-        <input type="date" name="date_relance" value="{{ suivi.date_relance or '' }}">
+      <label>Date de candidature (si postulée)
+        <input type="date" name="date_candidature" value="{{ suivi.date_candidature or aujourdhui }}">
       </label>
     </div>
-    <label>Notes
-      <textarea name="notes" rows="4">{{ suivi.notes or "" }}</textarea>
-    </label>
     {% if offre.exclusion %}
     <label class="case"><input type="checkbox" name="repechee" value="1" {{ "checked" if suivi.repechee }}>
       Repêcher cette offre : l'afficher dans la liste malgré « {{ offre.exclusion }} »</label>

@@ -71,7 +71,9 @@ COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer
                     "date_debut": "text", "competences": "text", "esn": "integer"}
 COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
 DUREES = [4, 5, 6]
-STATUTS = ["à postuler", "postulée", "relancée", "entretien", "refusée", "acceptée", "abandonnée"]
+STATUTS = ["suivie", "postulée"]
+ANCIENS_STATUTS = {"à postuler": "suivie", "relancée": "postulée", "entretien": "postulée",
+                   "refusée": "postulée", "acceptée": "postulée", "abandonnée": None}
 ATS = [source for source, rang in PRIORITE.items() if rang == 0]
 PEUT_ETRE_FERMEE = (
     f"(source in ({', '.join('?' * len(ATS))}) and derniere_vue < ? and exists (select 1 from offres autre "
@@ -101,6 +103,14 @@ def connexion():
             con.execute(f"alter table offres add column {nom} {type_sql}")
     if "enregistree" not in {ligne[1] for ligne in con.execute("pragma table_info(suivi)")}:
         con.execute("alter table suivi add column enregistree integer not null default 0")
+    connus = ", ".join("?" * len(STATUTS))
+    if con.execute(f"select 1 from suivi where statut not in ({connus}) or (statut is null and enregistree = 1) "
+                   "limit 1", STATUTS).fetchone():
+        with con:
+            for ancien, nouveau in ANCIENS_STATUTS.items():
+                con.execute("update suivi set statut = ?, enregistree = 0 where statut = ?", (nouveau, ancien))
+            con.execute(f"update suivi set statut = null where statut not in ({connus})", STATUTS)
+            con.execute("update suivi set statut = 'suivie', enregistree = 0 where statut is null and enregistree = 1")
     return con
 
 
@@ -221,16 +231,12 @@ TRIS = {
 TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 
 
-def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
+def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
                     page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None):
     conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
     if not ecartees:
         conditions.append("(exclusion is null or coalesce(suivi.repechee, 0) = 1)")
-    if statut == "suivies":
-        conditions.append("suivi.statut is not null")
-    elif statut == "enregistrees":
-        conditions.append("suivi.enregistree = 1")
-    elif statut in STATUTS:
+    if statut in STATUTS:
         conditions.append("suivi.statut = ?")
         valeurs.append(statut)
     if duree in DUREES:
@@ -240,9 +246,6 @@ def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvell
         conditions.append("type_contrat like 'stage%'")
     if data:
         conditions.append("est_data = 1")
-    if source:
-        conditions.append("source = ?")
-        valeurs.append(source)
     if zone == "Île-de-France":
         conditions.append("zone = 'Île-de-France'")
     elif zone == "France":
@@ -258,7 +261,7 @@ def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvell
         total = con.execute(f"select count(*) from {jointure} where {ou}", valeurs).fetchone()[0]
         lignes = con.execute(
             f"select id, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
-            f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, suivi.statut, suivi.repechee, suivi.enregistree, "
+            f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, suivi.statut, suivi.repechee, "
             f"{PEUT_ETRE_FERMEE} from {jointure} where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
             valeurs_fermee() + valeurs + [par_page, (page - 1) * par_page]).fetchall()
     return total, [dict(l) for l in lignes]
@@ -283,21 +286,22 @@ def lire_suivi(offre_id):
     return dict(ligne) if ligne else None
 
 
-def enregistrer_suivi(offre_id, statut, date_candidature, date_relance, notes, repechee):
+def enregistrer_suivi(offre_id, statut, date_candidature, repechee):
     with connexion() as con:
         con.execute(
-            "insert into suivi (offre_id, statut, date_candidature, date_relance, notes, repechee, modifie_le) "
-            "values (?, ?, ?, ?, ?, ?, ?) on conflict (offre_id) do update set statut = excluded.statut, "
-            "date_candidature = excluded.date_candidature, date_relance = excluded.date_relance, "
-            "notes = excluded.notes, repechee = excluded.repechee, modifie_le = excluded.modifie_le",
-            (offre_id, statut, date_candidature, date_relance, notes, int(repechee), maintenant()))
+            "insert into suivi (offre_id, statut, date_candidature, repechee, modifie_le) values (?, ?, ?, ?, ?) "
+            "on conflict (offre_id) do update set statut = excluded.statut, "
+            "date_candidature = excluded.date_candidature, repechee = excluded.repechee, "
+            "modifie_le = excluded.modifie_le",
+            (offre_id, statut, date_candidature, int(repechee), maintenant()))
 
 
-def basculer_enregistree(offre_id):
+def basculer_suivie(offre_id):
     with connexion() as con:
         con.execute(
-            "insert into suivi (offre_id, enregistree, modifie_le) values (?, 1, ?) on conflict (offre_id) "
-            "do update set enregistree = 1 - enregistree, modifie_le = excluded.modifie_le",
+            "insert into suivi (offre_id, statut, modifie_le) values (?, 'suivie', ?) on conflict (offre_id) "
+            "do update set statut = case when statut is null then 'suivie' when statut = 'suivie' then null "
+            "else statut end, modifie_le = excluded.modifie_le",
             (offre_id, maintenant()))
 
 
@@ -324,8 +328,7 @@ def statistiques():
         stages = con.execute("select count(*) from offres where doublon = 0 and type_contrat like 'stage%'").fetchone()[0]
         stages_data = con.execute("select count(*) from offres where doublon = 0 and type_contrat like 'stage%' "
                                   "and est_data = 1").fetchone()[0]
-        sources = [r[0] for r in con.execute("select distinct source from offres order by source")]
-    return {"total": total, "stages": stages, "stages_data": stages_data, "sources": sources}
+    return {"total": total, "stages": stages, "stages_data": stages_data}
 
 
 def valider_profil(identifiant, competences, criteres):

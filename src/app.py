@@ -153,15 +153,15 @@ def api_collecte():
 
 
 @app.get("/offres")
-def page_offres(request: Request, q: str = "", source: str = "", zone: str = "", stage: str = "", data: str = "",
+def page_offres(request: Request, q: str = "", zone: str = "", stage: str = "", data: str = "",
                 nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", niveau: str = "",
                 duree: str = "", statut: str = ""):
     tri = tri or ("pertinence" if base.profil_actuel() else "recent")
-    filtres = {"q": q, "source": source, "zone": zone, "tri": tri,
+    filtres = {"q": q, "zone": zone, "tri": tri,
                "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
                "niveau": "bac45" if niveau == "bac45" else "bac4",
                "duree": {str(d): d for d in base.DUREES}.get(duree), "statut": statut}
-    total, offres = base.chercher_offres(q, source, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
+    total, offres = base.chercher_offres(q, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
                                          tri, max(page, 1), ecartees=filtres["niveau"] == "bac45",
                                          statut=statut, duree=filtres["duree"])
     return pages.TemplateResponse(request, "offres.html", {
@@ -180,25 +180,26 @@ def page_offre(request: Request, identifiant: str, enregistre: int = 0):
         return RedirectResponse("/offres", status_code=303)
     return pages.TemplateResponse(request, "offre.html", {
         "offre": completer([offre])[0], "suivi": base.lire_suivi(identifiant) or {}, "statuts": base.STATUTS,
-        "enregistre": enregistre,
+        "enregistre": enregistre, "aujourdhui": date.today().isoformat(),
     })
 
 
 @app.post("/offres/{identifiant}/suivi")
 def suivre_offre(identifiant: str, statut: str = Form(default=""), date_candidature: str = Form(default=""),
-                 date_relance: str = Form(default=""), notes: str = Form(default=""), repechee: str = Form(default="")):
+                 repechee: str = Form(default="")):
     if not base.lire_offre(identifiant):
         return RedirectResponse("/offres", status_code=303)
-    base.enregistrer_suivi(identifiant, statut if statut in base.STATUTS else None, date_valide(date_candidature),
-                           date_valide(date_relance), notes.strip()[:5000], bool(repechee))
+    statut = statut if statut in base.STATUTS else None
+    candidature = date_valide(date_candidature) if statut == "postulée" else None
+    base.enregistrer_suivi(identifiant, statut, candidature, bool(repechee))
     return RedirectResponse(f"/offres/{identifiant}?enregistre=1", status_code=303)
 
 
-@app.post("/offres/{identifiant}/enregistrer")
-def enregistrer_offre(identifiant: str, retour: str = Form(default="")):
+@app.post("/offres/{identifiant}/suivre")
+def basculer_suivi(identifiant: str, retour: str = Form(default="")):
     if not base.lire_offre(identifiant):
         return RedirectResponse("/offres", status_code=303)
-    base.basculer_enregistree(identifiant)
+    base.basculer_suivie(identifiant)
     if not re.fullmatch(r"/offres(\?[\w%&=+.,~-]*)?", retour):
         retour = f"/offres/{identifiant}"
     ancre = "" if retour.startswith(f"/offres/{identifiant}") else f"#o-{identifiant}"
@@ -208,12 +209,9 @@ def enregistrer_offre(identifiant: str, retour: str = Form(default="")):
 @app.get("/candidatures")
 def page_candidatures(request: Request):
     liste = base.candidatures()
-    aujourdhui = date.today().isoformat()
-    relances = [c for c in liste if c["statut"] in ("postulée", "relancée") and c["date_relance"]
-                and c["date_relance"] <= aujourdhui]
     groupes = {s: [c for c in liste if c["statut"] == s] for s in base.STATUTS}
     return pages.TemplateResponse(request, "candidatures.html", {
-        "groupes": groupes, "relances": relances, "total": len(liste),
+        "groupes": groupes, "total": len(liste),
     })
 
 

@@ -157,8 +157,6 @@ details summary { cursor: pointer; font-weight: 600; }
 .badge.ecartee { background: var(--rouge-clair); color: var(--rouge); }
 .badge.score { background: var(--vert-clair); color: var(--vert); font-weight: 600; }
 .offre-badges { display: flex; gap: 0.3rem; flex-shrink: 0; }
-.badge.statut { background: var(--accent-clair); color: var(--accent); font-weight: 600; }
-.badge.relance { background: var(--attention); color: var(--texte-attention); font-weight: 600; }
 textarea { resize: vertical; }
 .oui { color: var(--vert); font-weight: 600; }
 .non { color: var(--rouge); }
@@ -178,6 +176,7 @@ a { color: var(--accent); }
 }
 .enregistrer:hover { border-color: var(--accent); color: var(--accent); }
 .enregistrer.actif { background: #f2c94c; border-color: #f2c94c; color: #2a2100; font-weight: 600; }
+.enregistrer.postulee { background: var(--vert-clair); border-color: var(--vert-clair); color: var(--vert); font-weight: 600; cursor: default; }
 .ligne-titre h1 { margin: 0; }
 .ligne-titre { margin-bottom: 1rem; }
 .offre-regles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }

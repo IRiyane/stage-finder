@@ -19,35 +19,17 @@
   <p class="discret">{{ total }} offres suivies.</p>
 </section>
 
-{% if relances %}
-<section class="carte">
-  <h2>Relances à faire</h2>
-  <table class="tableau">
-    <tr><th>Offre</th><th>Entreprise</th><th>Candidature</th><th>Relance prévue</th></tr>
-    {% for c in relances %}
-    <tr>
-      <td><a href="/offres/{{ c.offre_id }}">{{ c.titre }}</a></td>
-      <td>{{ c.entreprise or "non précisée" }}</td>
-      <td>{{ c.date_candidature | date_fr if c.date_candidature else "non précisée" }}</td>
-      <td><span class="badge relance">{{ c.date_relance | date_fr }}</span></td>
-    </tr>
-    {% endfor %}
-  </table>
-</section>
-{% endif %}
-
 {% for statut, liste in groupes.items() if liste %}
 <section class="carte">
   <h2>{{ statut | capitalize }} ({{ liste | length }})</h2>
   <table class="tableau">
-    <tr><th>Offre</th><th>Entreprise</th><th>Score</th><th>Candidature</th><th>Notes</th></tr>
+    <tr><th>Offre</th><th>Entreprise</th><th>Score</th><th>Candidature</th></tr>
     {% for c in liste %}
     <tr>
       <td><a href="/offres/{{ c.offre_id }}">{{ c.titre }}</a></td>
       <td>{{ c.entreprise or "non précisée" }}</td>
       <td>{{ c.score if c.score is not none else "—" }}</td>
       <td>{{ c.date_candidature | date_fr if c.date_candidature else "—" }}</td>
-      <td class="discret">{{ c.notes[:120] }}{% if c.notes | length > 120 %}…{% endif %}</td>
     </tr>
     {% endfor %}
   </table>

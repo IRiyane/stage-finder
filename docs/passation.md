@@ -133,6 +133,19 @@ domaine majoritairement data / IA.
   **et celles qui ne précisent pas leur durée** (sinon la plupart disparaîtraient). La durée s'affiche dans la liste.
 - 42 tests.
 
+**5 nov. — suivi simplifié (demande de Riyane)**
+- Deux statuts seulement : `suivie` et `postulée` (`base.STATUTS`). « Enregistrer » et « Suivi » faisaient double
+  emploi : le bouton s'appelle maintenant « ☆ Suivre / ★ Suivie » (POST `/offres/{id}/suivre`, bascule entre
+  aucun statut et `suivie`) ; une offre postulée affiche « ✓ Postulée », non cliquable (on change depuis la fiche).
+- Migration automatique des anciennes lignes : à postuler → suivie ; relancée, entretien, refusée, acceptée →
+  postulée ; abandonnée → aucun statut ; enregistrée sans statut → suivie. Les colonnes `date_relance`, `notes` et
+  `enregistree` restent en base mais ne sont plus utilisées.
+- Fiche : formulaire réduit au statut, à la date de candidature (préremplie avec la date du jour, gardée seulement
+  si le statut est « postulée ») et au repêchage. Date de relance et notes retirées, ainsi que la section
+  « Relances à faire » de /candidatures.
+- Page Offres : filtre Source retiré ; filtre Suivi : toutes, offres suivies, offres postulées.
+- 43 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -162,7 +175,7 @@ domaine majoritairement data / IA.
    - `valider()` : si `score.recalculer()` échoue (verrou SQLite pendant une collecte), le profil est enregistré
      mais la page renvoie une erreur 500 (entourer d'un `try/except`).
    Phase 3, conseils non retenus :
-   - filtre « Suivi » de la page Offres sans libellé visible (comme les listes source et tri existantes) ;
+   - filtre « Suivi » de la page Offres sans libellé visible (comme la liste de tri existante) ;
    - `date_valide()` accepte « 2026-99-99 » et des chiffres non ASCII (ajouter `re.ASCII` et `date.fromisoformat`) ;
    - /candidatures compte toutes les offres suivies, mais le lien vers /offres ne montre que celles vues depuis
      30 jours et non doublons : une vieille candidature n'y apparaît pas.
@@ -171,6 +184,8 @@ domaine majoritairement data / IA.
      serveur tourne pourrait envoyer un formulaire à 127.0.0.1:8000 (refuser si `Sec-Fetch-Site: cross-site`) ;
    - `.enregistrer.actif` garde deux couleurs en dur (jaune) au lieu de variables ;
    - filtres Niveau et Durée sans libellé visible.
+   Suivi simplifié, conseils non retenus : règle CSS `textarea` devenue inutile ; classe `.enregistrer` du bouton
+   « Suivre » pas renommée ; une ancienne ligne « postulée » garde `enregistree = 1` (colonne plus lue, sans effet).
 10. Score : la similarité est relative à l'offre la plus proche (la meilleure a toujours 40) ; le score n'a donc de sens
     qu'en comparaison. Les embeddings locaux (`multilingual-e5-small`) restent une piste, au prix d'une dépendance
     lourde (torch). Le recalcul à la validation du profil se fait en direct (la page attend quelques secondes).

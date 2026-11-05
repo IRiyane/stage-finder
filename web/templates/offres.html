@@ -11,15 +11,9 @@
     <option value="Île-de-France" {{ "selected" if filtres.zone == "Île-de-France" }}>Île-de-France</option>
     <option value="France" {{ "selected" if filtres.zone == "France" }}>France</option>
   </select>
-  <select name="source">
-    <option value="">Toutes les sources</option>
-    {% for s in stats.sources %}<option value="{{ s }}" {{ "selected" if filtres.source == s }}>{{ s }}</option>{% endfor %}
-  </select>
   <select name="statut" aria-label="Suivi">
-    <option value="">Toutes (suivies ou non)</option>
-    <option value="enregistrees" {{ "selected" if filtres.statut == "enregistrees" }}>Enregistrées seulement</option>
-    <option value="suivies" {{ "selected" if filtres.statut == "suivies" }}>Suivies seulement</option>
-    {% for s in statuts %}<option value="{{ s }}" {{ "selected" if filtres.statut == s }}>{{ s }}</option>{% endfor %}
+    <option value="">Toutes les offres</option>
+    {% for s in statuts %}<option value="{{ s }}" {{ "selected" if filtres.statut == s }}>Offres {{ s }}s</option>{% endfor %}
   </select>
   <select name="niveau" aria-label="Niveau">
     <option value="bac4" {{ "selected" if filtres.niveau == "bac4" }}>Niveau Bac+4</option>
@@ -57,11 +51,10 @@
     <div class="offre-tete">
       <a class="offre-titre" href="/offres/{{ o.id }}">{{ o.titre }}</a>
       <span class="offre-badges">
-        <form method="post" action="/offres/{{ o.id }}/enregistrer">
+        <form method="post" action="/offres/{{ o.id }}/suivre">
           <input type="hidden" name="retour" value="{{ retour }}">
-          {% include "bouton_enregistrer.html" %}
+          {% include "bouton_suivre.html" %}
         </form>
-        {% if o.statut %}<span class="badge statut">{{ o.statut }}</span>{% endif %}
         {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
         {% if o.score is not none %}<span class="badge score" title="similarité {{ o.detail_score.similarite }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}">{{ o.score }} / 100</span>{% endif %}
       </span>

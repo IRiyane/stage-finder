@@ -33,10 +33,10 @@ Le serveur est lancé avec `--reload` :
 | Page de validation du profil | `web/templates/validation.html` + fonctions `page_validation` et `valider` |
 | Page Offres (liste, filtres, tri) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
 | Fiche d'une offre | `web/templates/offre.html` + fonction `page_offre` |
-| Suivi d'une offre (statut, dates, notes, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; liste des statuts : `STATUTS` dans `src/base.py` |
-| Bouton « Enregistrer » (liste et fiche) | `web/templates/bouton_enregistrer.html` + fonction `enregistrer_offre` ; filtre « Enregistrées seulement » dans `chercher_offres` |
+| Suivi d'une offre (suivie / postulée, date de candidature, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; liste des statuts : `STATUTS` dans `src/base.py` |
+| Bouton « Suivre » (liste et fiche) | `web/templates/bouton_suivre.html` + fonction `basculer_suivi` |
 | Filtres Niveau (Bac+4 / Bac+4-5) et Durée (4, 5, 6 mois) | `web/templates/offres.html` + `page_offres` ; durées proposées : `DUREES` dans `src/base.py` |
-| Page Candidatures (tableau de bord, relances) | `web/templates/candidatures.html` + fonction `page_candidatures` |
+| Page Candidatures (tableau de bord) | `web/templates/candidatures.html` + fonction `page_candidatures` |
 | Page Compétences demandées | `web/templates/competences.html` + fonction `page_competences` ; comptage : `competences_demandees` dans `src/base.py` |
 | Page Collecte | `web/templates/collecte.html` + fonctions `page_collecte`, `lancer_collecte` |
 | Lecture de chaque source | `src/sources/ats.py` (ATS), `src/sources/agregateurs.py` (API à clé) |
@@ -125,7 +125,7 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 - [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, adresse dans `.env`)
 - [x] Phase 2 : offres écartées et avertissements (bac+4, dates, durée), score sur ton profil, compétences manquantes,
   ESN, offres peut-être fermées
-- [x] Phase 3 : suivi des candidatures, repêchage d'une offre écartée, tableau de bord et relances,
+- [x] Phase 3 : suivi des candidatures, repêchage d'une offre écartée, tableau de bord (suivie / postulée),
   compétences les plus demandées comparées aux miennes
 - [ ] Phase 4 : nouvelles sources, vérification des offres encore ouvertes
 - [ ] Phase 5 : CV adapté par offre, sans rien inventer

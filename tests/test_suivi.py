@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,18 +34,19 @@ def test_pages_vides(client):
 
 def test_suivi_d_une_offre(client):
     u1 = identifiant("u1")
-    reponse = client.post(f"/offres/{u1}/suivi", data={
-        "statut": "postulée", "date_candidature": "2026-11-05", "date_relance": "pas une date",
-        "notes": "  <b>Envoyé</b> via le site  "}, follow_redirects=False)
+    fiche = client.get(f"/offres/{u1}").text
+    assert date.today().isoformat() in fiche and 'name="date_relance"' not in fiche and 'name="notes"' not in fiche
+    reponse = client.post(f"/offres/{u1}/suivi", data={"statut": "postulée", "date_candidature": "2026-11-05"},
+                          follow_redirects=False)
     assert reponse.status_code == 303
     suivi = base.lire_suivi(u1)
     assert suivi["statut"] == "postulée" and suivi["date_candidature"] == "2026-11-05"
-    assert suivi["date_relance"] is None and suivi["notes"] == "<b>Envoyé</b> via le site"
-    fiche = client.get(f"/offres/{u1}?enregistre=1").text
-    assert "Suivi enregistré" in fiche and "&lt;b&gt;Envoyé" in fiche
+    assert "Suivi enregistré" in client.get(f"/offres/{u1}?enregistre=1").text
     assert [o["url"] for o in base.chercher_offres(statut="postulée")[1]] == ["u1"]
-    assert base.chercher_offres(statut="entretien")[0] == 0
-    client.post(f"/offres/{u1}/suivi", data={"statut": "inventé"})
+    assert base.chercher_offres(statut="suivie")[0] == 0
+    client.post(f"/offres/{u1}/suivi", data={"statut": "suivie", "date_candidature": "2026-11-05"})
+    assert base.lire_suivi(u1)["statut"] == "suivie" and base.lire_suivi(u1)["date_candidature"] is None
+    client.post(f"/offres/{u1}/suivi", data={"statut": "entretien"})
     assert base.lire_suivi(u1)["statut"] is None
     assert client.post("/offres/inconnue/suivi", data={"statut": "postulée"}, follow_redirects=False).status_code == 303
     assert base.lire_suivi("inconnue") is None
@@ -61,15 +62,11 @@ def test_repecher_une_offre_ecartee(client):
     assert [o["url"] for o in base.chercher_offres()[1]] == ["u1"]
 
 
-def test_tableau_de_bord_et_relances(client):
-    hier = (date.today() - timedelta(days=1)).isoformat()
-    demain = (date.today() + timedelta(days=1)).isoformat()
-    client.post(f"/offres/{identifiant('u1')}/suivi", data={"statut": "postulée", "date_relance": hier})
-    client.post(f"/offres/{identifiant('u2')}/suivi", data={"statut": "relancée", "date_relance": demain})
+def test_tableau_de_bord(client):
+    client.post(f"/offres/{identifiant('u1')}/suivi", data={"statut": "postulée", "date_candidature": "2026-11-05"})
+    client.post(f"/offres/{identifiant('u2')}/suivre")
     page = client.get("/candidatures").text
-    assert "Relances à faire" in page
-    assert page.count("badge relance") == 1
-    assert "postulée : 1" in page and "relancée : 1" in page and "entretien : 0" in page
+    assert "postulée : 1" in page and "suivie : 1" in page and "Relances" not in page
 
 
 def test_competences_demandees(client):
@@ -81,25 +78,39 @@ def test_competences_demandees(client):
     assert "Python" in page and '<span class="oui">oui</span>' in page and '<span class="non">non</span>' in page
 
 
-def test_enregistrer_une_offre(client):
+def test_bouton_suivre(client):
     u1 = identifiant("u1")
-    client.post(f"/offres/{u1}/suivi", data={"statut": "postulée", "notes": "ok"})
-    reponse = client.post(f"/offres/{u1}/enregistrer", data={"retour": "/offres?f=1&zone=France"},
-                          follow_redirects=False)
+    assert "☆ Suivre" in client.get("/offres").text
+    reponse = client.post(f"/offres/{u1}/suivre", data={"retour": "/offres?f=1&zone=France"}, follow_redirects=False)
     assert reponse.headers["location"] == f"/offres?f=1&zone=France#o-{u1}"
-    suivi = base.lire_suivi(u1)
-    assert suivi["enregistree"] == 1 and suivi["statut"] == "postulée" and suivi["notes"] == "ok"
-    assert [o["url"] for o in base.chercher_offres(statut="enregistrees")[1]] == ["u1"]
-    assert "★ Enregistrée" in client.get("/offres").text and "★ Enregistrée" in client.get(f"/offres/{u1}").text
-    client.post(f"/offres/{u1}/suivi", data={"statut": "entretien"})
-    assert base.lire_suivi(u1)["enregistree"] == 1
+    assert base.lire_suivi(u1)["statut"] == "suivie"
+    assert [o["url"] for o in base.chercher_offres(statut="suivie")[1]] == ["u1"]
+    assert "★ Suivie" in client.get("/offres").text and "★ Suivie" in client.get(f"/offres/{u1}").text
     for retour in ["https://exemple.com", "//exemple.com", "/offres/../cv"]:
-        reponse = client.post(f"/offres/{u1}/enregistrer", data={"retour": retour}, follow_redirects=False)
+        reponse = client.post(f"/offres/{u1}/suivre", data={"retour": retour}, follow_redirects=False)
         assert reponse.headers["location"] == f"/offres/{u1}"
-    assert base.lire_suivi(u1)["enregistree"] == 0
-    assert "☆ Enregistrer" in client.get(f"/offres/{u1}").text
-    assert client.post("/offres/inconnue/enregistrer", follow_redirects=False).headers["location"] == "/offres"
+    assert base.lire_suivi(u1)["statut"] is None
+    client.post(f"/offres/{u1}/suivi", data={"statut": "postulée", "date_candidature": "2026-11-05"})
+    client.post(f"/offres/{u1}/suivre")
+    assert base.lire_suivi(u1)["statut"] == "postulée"
+    assert "✓ Postulée" in client.get("/offres").text
+    client.post(f"/offres/{u1}/suivi", data={"statut": "suivie"})
+    client.post(f"/offres/{u1}/suivre")
+    assert base.lire_suivi(u1)["statut"] is None
+    assert client.post("/offres/inconnue/suivre", follow_redirects=False).headers["location"] == "/offres"
     assert base.lire_suivi("inconnue") is None
+
+
+def test_anciens_statuts_convertis(client):
+    with base.connexion() as con:
+        for numero, (statut, enregistree) in enumerate([("à postuler", 0), ("entretien", 0), ("abandonnée", 0),
+                                                         (None, 1), (None, 0), ("abandonnée", 1), ("bizarre", 0)]):
+            con.execute("insert into suivi (offre_id, statut, enregistree, modifie_le) values (?, ?, ?, 'x')",
+                        (f"o{numero}", statut, enregistree))
+    statuts = [base.lire_suivi(f"o{numero}")["statut"] for numero in range(7)]
+    assert statuts == ["suivie", "postulée", None, "suivie", None, None, None]
+    with base.connexion() as con:
+        assert con.execute("select count(*) from suivi where enregistree = 1").fetchone()[0] == 0
 
 
 def test_filtres_niveau_et_duree(client):
@@ -112,6 +123,7 @@ def test_filtres_niveau_et_duree(client):
     regles.reanalyser()
     page = client.get("/offres").text
     assert "Alpha" in page and "Beta" not in page and "Masquer les ESN" not in page
+    assert "Toutes les sources" not in page
     assert "Beta" in client.get("/offres?f=1&stage=1&data=1&niveau=bac45").text
     six = client.get("/offres?f=1&stage=1&data=1&duree=6").text
     assert "Gamma" in six and "Delta" not in six and "Alpha" in six

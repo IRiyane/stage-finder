@@ -1,0 +1,7 @@
+{% if o.statut == "postulée" %}
+<span class="enregistrer postulee" title="Pour changer, ouvre l'offre">✓ Postulée</span>
+{% elif o.statut == "suivie" %}
+<button class="enregistrer actif" type="submit" aria-pressed="true" title="Cliquer pour ne plus suivre">★ Suivie</button>
+{% else %}
+<button class="enregistrer" type="submit" aria-pressed="false">☆ Suivre</button>
+{% endif %}
