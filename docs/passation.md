@@ -106,6 +106,21 @@ domaine majoritairement data / IA.
 - Temps mesurés sur 5 000 offres fictives : relecture ~2 à 4 ms par offre, scores ~11 s, page Offres < 1 s, y compris les pages lointaines (index sur source, entreprise, derniere_vue).
 - 35 tests (4 dans `tests/test_score.py`).
 
+**5 nov. — phase 3 : suivi des candidatures**
+- Table `suivi` (une ligne par offre suivie) : `statut` (liste `base.STATUTS` : à postuler, postulée, relancée,
+  entretien, refusée, acceptée, abandonnée), `date_candidature`, `date_relance`, `notes` (5 000 caractères maximum),
+  `repechee`. Séparée de `offres`, donc jamais écrasée par une collecte ou une relecture des règles.
+- Fiche d'une offre : formulaire « Mon suivi » (POST `/offres/{id}/suivi`, sans JavaScript) ; statut hors liste et
+  dates mal formées ignorés. Case « Repêcher » sur une offre écartée : elle réapparaît dans la liste avec la mention
+  « (repêchée) ». Rappel affiché : le site ne postule jamais (R1.2).
+- Page Offres : étiquette du statut, filtre « Suivi » (toutes, suivies seulement, ou un statut).
+- Page `/candidatures` : nombre d'offres par statut (liens vers la liste filtrée), relances à faire (statut postulée
+  ou relancée et date de relance passée), une table par statut avec score, date et début des notes.
+- Page `/competences` : les 40 compétences du référentiel les plus citées dans les stages data/IA vus ces 30 jours
+  (hors écartés), avec la part d'offres et « dans mon profil : oui / non ». Rien n'est ajouté au profil.
+- Menu : Candidatures et Compétences demandées. review.md R8.1 : les deux pages ajoutées à la liste.
+- 40 tests (5 dans `tests/test_suivi.py`).
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -134,6 +149,11 @@ domaine majoritairement data / IA.
    - `config/esn.yaml` : « Davidson » et « Neurones » peuvent toucher d'autres sociétés (préciser les noms) ;
    - `valider()` : si `score.recalculer()` échoue (verrou SQLite pendant une collecte), le profil est enregistré
      mais la page renvoie une erreur 500 (entourer d'un `try/except`).
+   Phase 3, conseils non retenus :
+   - filtre « Suivi » de la page Offres sans libellé visible (comme les listes source et tri existantes) ;
+   - `date_valide()` accepte « 2026-99-99 » et des chiffres non ASCII (ajouter `re.ASCII` et `date.fromisoformat`) ;
+   - /candidatures compte toutes les offres suivies, mais le lien vers /offres ne montre que celles vues depuis
+     30 jours et non doublons : une vieille candidature n'y apparaît pas.
 10. Score : la similarité est relative à l'offre la plus proche (la meilleure a toujours 40) ; le score n'a donc de sens
     qu'en comparaison. Les embeddings locaux (`multilingual-e5-small`) restent une piste, au prix d'une dépendance
     lourde (torch). Le recalcul à la validation du profil se fait en direct (la page attend quelques secondes).
@@ -145,8 +165,7 @@ domaine majoritairement data / IA.
 3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
    Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.
 4. **Phase 2 — tri selon le profil** : faite (2a à 2d). Ajuster les règles sur des offres réelles.
-5. **Phase 3** : suivi des candidatures (statuts, notes, dates), offres écartées avec raison et bouton « repêcher »,
-   tableau de bord, page « compétences les plus demandées comparées aux miennes ».
+5. **Phase 3** : faite (suivi, repêchage, tableau de bord, compétences demandées).
 6. **Phase 4** : SuccessFactors, autres tenants Workday, découverte via Common Crawl, distance depuis Courbevoie
    (API Adresse de data.gouv), carte des offres.
 7. **Phase 5** : CV adapté par offre (titre, accroche, ordre des compétences) à partir du seul profil validé,

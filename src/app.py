@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -29,6 +29,10 @@ def date_fr(valeur):
     except (TypeError, ValueError):
         return valeur or "non précisé"
     return f"{jour.day} {regles.NOMS_MOIS[jour.month - 1]} {jour.year}"
+
+
+def date_valide(valeur):
+    return valeur if re.fullmatch(r"\d{4}-\d{2}-\d{2}", valeur) else None
 
 
 pages.env.filters["date_fr"] = date_fr
@@ -116,7 +120,7 @@ def valider(
     choisies = list(dict.fromkeys(competences + ajoutees))
     criteres = {
         "type_contrat": type_contrat,
-        "debut": debut if re.fullmatch(r"\d{4}-\d{2}-\d{2}", debut) else None,
+        "debut": date_valide(debut),
         "duree_min_mois": int(duree_min_mois) if duree_min_mois.isdigit() else None,
         "duree_max_mois": int(duree_max_mois) if duree_max_mois.isdigit() else None,
         "niveau": niveau or None,
@@ -151,24 +155,61 @@ def api_collecte():
 @app.get("/offres")
 def page_offres(request: Request, q: str = "", source: str = "", zone: str = "", stage: str = "", data: str = "",
                 nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", ecartees: str = "",
-                sans_esn: str = ""):
+                sans_esn: str = "", statut: str = ""):
     tri = tri or ("pertinence" if base.profil_actuel() else "recent")
     filtres = {"q": q, "source": source, "zone": zone, "tri": tri,
                "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
-               "ecartees": bool(ecartees), "sans_esn": bool(sans_esn)}
+               "ecartees": bool(ecartees), "sans_esn": bool(sans_esn), "statut": statut}
     total, offres = base.chercher_offres(q, source, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
-                                         tri, max(page, 1), ecartees=filtres["ecartees"], sans_esn=filtres["sans_esn"])
+                                         tri, max(page, 1), ecartees=filtres["ecartees"], sans_esn=filtres["sans_esn"],
+                                         statut=statut)
     return pages.TemplateResponse(request, "offres.html", {
         "offres": completer(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
-        "stats": base.statistiques(), "base_url": "/offres?" + urlencode(
+        "stats": base.statistiques(), "statuts": base.STATUTS, "base_url": "/offres?" + urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
         "debut_dernier": base.debut_dernier_lancement(),
     })
 
 
 @app.get("/offres/{identifiant}")
-def page_offre(request: Request, identifiant: str):
+def page_offre(request: Request, identifiant: str, enregistre: int = 0):
     offre = base.lire_offre(identifiant)
     if not offre:
         return RedirectResponse("/offres", status_code=303)
-    return pages.TemplateResponse(request, "offre.html", {"offre": completer([offre])[0]})
+    return pages.TemplateResponse(request, "offre.html", {
+        "offre": completer([offre])[0], "suivi": base.lire_suivi(identifiant) or {}, "statuts": base.STATUTS,
+        "enregistre": enregistre,
+    })
+
+
+@app.post("/offres/{identifiant}/suivi")
+def suivre_offre(identifiant: str, statut: str = Form(default=""), date_candidature: str = Form(default=""),
+                 date_relance: str = Form(default=""), notes: str = Form(default=""), repechee: str = Form(default="")):
+    if not base.lire_offre(identifiant):
+        return RedirectResponse("/offres", status_code=303)
+    base.enregistrer_suivi(identifiant, statut if statut in base.STATUTS else None, date_valide(date_candidature),
+                           date_valide(date_relance), notes.strip()[:5000], bool(repechee))
+    return RedirectResponse(f"/offres/{identifiant}?enregistre=1", status_code=303)
+
+
+@app.get("/candidatures")
+def page_candidatures(request: Request):
+    liste = base.candidatures()
+    aujourdhui = date.today().isoformat()
+    relances = [c for c in liste if c["statut"] in ("postulée", "relancée") and c["date_relance"]
+                and c["date_relance"] <= aujourdhui]
+    groupes = {s: [c for c in liste if c["statut"] == s] for s in base.STATUTS}
+    return pages.TemplateResponse(request, "candidatures.html", {
+        "groupes": groupes, "relances": relances, "total": len(liste),
+    })
+
+
+@app.get("/competences")
+def page_competences(request: Request):
+    nb_offres, compteur = base.competences_demandees()
+    miennes = {c.lower() for c in (base.profil_actuel() or {}).get("competences") or []}
+    lignes = [{"nom": nom, "offres": n, "part": round(100 * n / nb_offres), "mienne": nom.lower() in miennes}
+              for nom, n in compteur.most_common(40)]
+    return pages.TemplateResponse(request, "competences.html", {
+        "lignes": lignes, "nb_offres": nb_offres, "profil": bool(miennes),
+    })

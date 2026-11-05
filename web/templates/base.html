@@ -13,6 +13,8 @@
       <a href="/" class="{{ 'actif' if request.url.path == '/' }}">Accueil</a>
       <a href="/cv" class="{{ 'actif' if request.url.path.startswith('/cv') }}">Mon CV</a>
       <a href="/offres" class="{{ 'actif' if request.url.path.startswith('/offres') }}">Offres</a>
+      <a href="/candidatures" class="{{ 'actif' if request.url.path.startswith('/candidatures') }}">Candidatures</a>
+      <a href="/competences" class="{{ 'actif' if request.url.path.startswith('/competences') }}">Compétences demandées</a>
       <a href="/collecte" class="{{ 'actif' if request.url.path.startswith('/collecte') }}">Collecte</a>
     </nav>
   </header>

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titre %}Candidatures · Stage Finder{% endblock %}
+{% block contenu %}
+<h1>Mes candidatures</h1>
+
+{% if not total %}
+<section class="carte">
+  <p>Aucune offre suivie pour l'instant. Ouvre une offre et choisis un statut dans « Mon suivi ».</p>
+  <a class="bouton" href="/offres">Voir les offres</a>
+</section>
+{% else %}
+<section class="carte">
+  <h2>Où j'en suis</h2>
+  <div class="etiquettes">
+    {% for statut, liste in groupes.items() %}
+    <a class="etiquette {{ '' if liste else 'inactive' }}" href="/offres?f=1&amp;statut={{ statut | urlencode }}&amp;ecartees=1">{{ statut }} : {{ liste | length }}</a>
+    {% endfor %}
+  </div>
+  <p class="discret">{{ total }} offres suivies.</p>
+</section>
+
+{% if relances %}
+<section class="carte">
+  <h2>Relances à faire</h2>
+  <table class="tableau">
+    <tr><th>Offre</th><th>Entreprise</th><th>Candidature</th><th>Relance prévue</th></tr>
+    {% for c in relances %}
+    <tr>
+      <td><a href="/offres/{{ c.offre_id }}">{{ c.titre }}</a></td>
+      <td>{{ c.entreprise or "non précisée" }}</td>
+      <td>{{ c.date_candidature | date_fr if c.date_candidature else "non précisée" }}</td>
+      <td><span class="badge relance">{{ c.date_relance | date_fr }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+
+{% for statut, liste in groupes.items() if liste %}
+<section class="carte">
+  <h2>{{ statut | capitalize }} ({{ liste | length }})</h2>
+  <table class="tableau">
+    <tr><th>Offre</th><th>Entreprise</th><th>Score</th><th>Candidature</th><th>Notes</th></tr>
+    {% for c in liste %}
+    <tr>
+      <td><a href="/offres/{{ c.offre_id }}">{{ c.titre }}</a></td>
+      <td>{{ c.entreprise or "non précisée" }}</td>
+      <td>{{ c.score if c.score is not none else "—" }}</td>
+      <td>{{ c.date_candidature | date_fr if c.date_candidature else "—" }}</td>
+      <td class="discret">{{ c.notes[:120] }}{% if c.notes | length > 120 %}…{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

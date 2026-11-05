@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titre %}Compétences demandées · Stage Finder{% endblock %}
+{% block contenu %}
+<h1>Compétences demandées</h1>
+
+{% if not nb_offres %}
+<section class="carte">
+  <p>Aucune offre analysée pour l'instant. Lance une collecte : les compétences demandées sont relevées à la fin.</p>
+  <a class="bouton" href="/collecte">Aller à la collecte</a>
+</section>
+{% else %}
+<section class="carte">
+  <p class="discret">Sur les {{ nb_offres }} stages data / IA vus ces 30 derniers jours (hors offres écartées), les
+    compétences du référentiel les plus citées.{% if not profil %} Valide ton profil pour les comparer aux tiennes.{% endif %}</p>
+  <table class="tableau">
+    <tr><th>Compétence</th><th>Offres</th><th>Part</th><th>Dans mon profil</th></tr>
+    {% for l in lignes %}
+    <tr>
+      <td>{{ l.nom }}</td>
+      <td>{{ l.offres }}</td>
+      <td>{{ l.part }} %</td>
+      <td>{% if not profil %}—{% elif l.mienne %}<span class="oui">oui</span>{% else %}<span class="non">non</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="discret">Une compétence absente de ton profil n'y est jamais ajoutée automatiquement : si tu l'as vraiment,
+    ajoute-la toi-même en revalidant ton profil.</p>
+</section>
+{% endif %}
+{% endblock %}

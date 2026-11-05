@@ -33,6 +33,9 @@ Le serveur est lancé avec `--reload` :
 | Page de validation du profil | `web/templates/validation.html` + fonctions `page_validation` et `valider` |
 | Page Offres (liste, filtres, tri) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
 | Fiche d'une offre | `web/templates/offre.html` + fonction `page_offre` |
+| Suivi d'une offre (statut, dates, notes, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; liste des statuts : `STATUTS` dans `src/base.py` |
+| Page Candidatures (tableau de bord, relances) | `web/templates/candidatures.html` + fonction `page_candidatures` |
+| Page Compétences demandées | `web/templates/competences.html` + fonction `page_competences` ; comptage : `competences_demandees` dans `src/base.py` |
 | Page Collecte | `web/templates/collecte.html` + fonctions `page_collecte`, `lancer_collecte` |
 | Lecture de chaque source | `src/sources/ats.py` (ATS), `src/sources/agregateurs.py` (API à clé) |
 | Détection stage / data-IA / zone | `src/nettoyage.py` (listes de mots et de villes en haut du fichier) |
@@ -120,6 +123,7 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 - [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, adresse dans `.env`)
 - [x] Phase 2 : offres écartées et avertissements (bac+4, dates, durée), score sur ton profil, compétences manquantes,
   ESN, offres peut-être fermées
-- [ ] Phase 3 : suivi des candidatures, bouton « repêcher » une offre écartée, tableau de bord
+- [x] Phase 3 : suivi des candidatures, repêchage d'une offre écartée, tableau de bord et relances,
+  compétences les plus demandées comparées aux miennes
 - [ ] Phase 4 : nouvelles sources, vérification des offres encore ouvertes
 - [ ] Phase 5 : CV adapté par offre, sans rien inventer

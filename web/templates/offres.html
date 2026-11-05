@@ -15,6 +15,11 @@
     <option value="">Toutes les sources</option>
     {% for s in stats.sources %}<option value="{{ s }}" {{ "selected" if filtres.source == s }}>{{ s }}</option>{% endfor %}
   </select>
+  <select name="statut" aria-label="Suivi">
+    <option value="">Toutes (suivies ou non)</option>
+    <option value="suivies" {{ "selected" if filtres.statut == "suivies" }}>Suivies seulement</option>
+    {% for s in statuts %}<option value="{{ s }}" {{ "selected" if filtres.statut == s }}>{{ s }}</option>{% endfor %}
+  </select>
   <select name="tri">
     <option value="pertinence" {{ "selected" if filtres.tri == "pertinence" }}>Pertinence (score)</option>
     <option value="recent" {{ "selected" if filtres.tri == "recent" }}>Plus récentes</option>
@@ -44,6 +49,7 @@
     <div class="offre-tete">
       <a class="offre-titre" href="/offres/{{ o.id }}">{{ o.titre }}</a>
       <span class="offre-badges">
+        {% if o.statut %}<span class="badge statut">{{ o.statut }}</span>{% endif %}
         {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
         {% if o.score is not none %}<span class="badge score" title="similarité {{ o.detail_score.similarite }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}">{{ o.score }} / 100</span>{% endif %}
       </span>
@@ -57,7 +63,7 @@
     </div>
     {% if o.exclusion or o.avertissements or o.peut_etre_fermee %}
     <div class="offre-regles">
-      {% if o.exclusion %}<span class="badge ecartee">écartée : {{ o.exclusion }}</span>{% endif %}
+      {% if o.exclusion %}<span class="badge ecartee">écartée : {{ o.exclusion }}{% if o.repechee %} (repêchée){% endif %}</span>{% endif %}
       {% if o.peut_etre_fermee %}<span class="badge ecartee">peut-être fermée</span>{% endif %}
       {% for a in o.avertissements %}<span class="badge attention">{{ a }}</span>{% endfor %}
     </div>

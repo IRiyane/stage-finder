@@ -133,7 +133,8 @@ Niveaux :
 ## 8. Site (pages et interface)
 
 - **R8.1 — BLOQUANT** — Chaque page répond (code 200) dans tous les états : base vide, aucun profil, profil validé,
-  offres présentes. Pages : `/`, `/cv`, `/cv/{id}`, `/offres`, `/offres/{id}`, `/collecte`, `/api/collecte`.
+  offres présentes. Pages : `/`, `/cv`, `/cv/{id}`, `/offres`, `/offres/{id}`, `/candidatures`, `/competences`, `/collecte`,
+  `/api/collecte`.
 - **R8.2 — IMPORTANT** — Tous les textes de l'interface sont en français naturel, sans anglicismes inutiles.
 - **R8.3 — IMPORTANT** — Les filtres de la page Offres sont dans l'URL ; la pagination conserve les filtres.
 - **R8.4 — IMPORTANT** — Les formulaires fonctionnent sans JavaScript (le JS sert seulement à la barre de progression).

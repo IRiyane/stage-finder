@@ -26,6 +26,36 @@
 </section>
 
 <section class="carte">
+  <h2>Mon suivi</h2>
+  {% if enregistre %}<div class="message succes">Suivi enregistré.</div>{% endif %}
+  <form method="post" action="/offres/{{ offre.id }}/suivi">
+    <div class="grille">
+      <label>Statut
+        <select name="statut">
+          <option value="">non suivie</option>
+          {% for s in statuts %}<option value="{{ s }}" {{ "selected" if suivi.statut == s }}>{{ s }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Date de candidature
+        <input type="date" name="date_candidature" value="{{ suivi.date_candidature or '' }}">
+      </label>
+      <label>Date de relance prévue
+        <input type="date" name="date_relance" value="{{ suivi.date_relance or '' }}">
+      </label>
+    </div>
+    <label>Notes
+      <textarea name="notes" rows="4">{{ suivi.notes or "" }}</textarea>
+    </label>
+    {% if offre.exclusion %}
+    <label class="case"><input type="checkbox" name="repechee" value="1" {{ "checked" if suivi.repechee }}>
+      Repêcher cette offre : l'afficher dans la liste malgré « {{ offre.exclusion }} »</label>
+    {% endif %}
+    <p><button class="bouton" type="submit">Enregistrer</button></p>
+  </form>
+  <p class="discret">Le site ne postule jamais à ta place : tu envoies ta candidature toi-même, puis tu notes ici où tu en es.</p>
+</section>
+
+<section class="carte">
   <h2>Correspondance avec ton profil</h2>
   {% if offre.score is not none %}
   <p><strong>{{ offre.score }} / 100</strong> :
