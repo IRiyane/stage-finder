@@ -72,20 +72,26 @@ def executer(tache):
     return source, libelle, offres, time.time() - debut
 
 
-def collecter():
-    load_dotenv(RACINE / ".env", override=True)
-    config = reglages()
-    liste = taches(config)
-    identifiant = base.debuter_lancement()
+def bilan_source(details, source):
+    return details.setdefault(source, {"offres": 0, "stages": 0, "erreurs": 0, "messages": []})
+
+
+def noter_erreur(details, source, libelle, erreur):
+    bilan = bilan_source(details, source)
+    bilan["erreurs"] += 1
+    message = f"{libelle} : {type(erreur).__name__} {masquer(str(erreur))[:160]}"
+    bilan["messages"].append(message)
     with VERROU:
-        ETAT.update({"en_cours": True, "taches": len(liste), "faites": 0, "offres": 0, "debut": base.maintenant(),
-                     "fin": None, "courant": "", "erreurs": [], "lancement": identifiant})
-    details, total, nouvelles = {}, 0, 0
+        ETAT["erreurs"].append(f"{source} – {message}")
+
+
+def executer_taches(liste, config, details):
+    total, nouvelles = 0, 0
     with ThreadPoolExecutor(max_workers=config.get("paralleles", 8)) as groupe:
         futurs = {groupe.submit(executer, t): t for t in liste}
         for futur in as_completed(futurs):
             source, libelle, _ = futurs[futur]
-            bilan = details.setdefault(source, {"offres": 0, "stages": 0, "erreurs": 0, "messages": []})
+            bilan = bilan_source(details, source)
             try:
                 _, _, offres, duree = futur.result()
                 nouvelles += base.enregistrer_offres(offres)
@@ -93,22 +99,40 @@ def collecter():
                 bilan["offres"] += len(offres)
                 bilan["stages"] += sum(o["type_contrat"].startswith("stage") for o in offres)
             except Exception as erreur:
-                bilan["erreurs"] += 1
-                message = f"{libelle} : {type(erreur).__name__} {masquer(str(erreur))[:160]}"
-                bilan["messages"].append(message)
-                with VERROU:
-                    ETAT["erreurs"].append(f"{source} – {message}")
+                noter_erreur(details, source, libelle, erreur)
             with VERROU:
                 ETAT["faites"] += 1
                 ETAT["offres"] = total
                 ETAT["courant"] = f"{source} – {libelle}"
                 print(f"[{ETAT['faites']}/{ETAT['taches']}] {source} – {libelle} : "
                       f"{bilan['offres']} offres cumulées, {bilan['erreurs']} erreur(s)", flush=True)
-    base.marquer_doublons()
-    statut = "terminé" if total else "échec"
-    base.terminer_lancement(identifiant, statut, total, nouvelles, details)
-    with VERROU:
-        ETAT.update({"en_cours": False, "fin": base.maintenant(), "courant": ""})
+    return total, nouvelles
+
+
+def collecter():
+    identifiant, details, total, nouvelles, statut = None, {}, 0, 0, "échec"
+    try:
+        identifiant = base.debuter_lancement()
+        with VERROU:
+            ETAT.update({"en_cours": True, "taches": 0, "faites": 0, "offres": 0, "debut": base.maintenant(),
+                         "fin": None, "courant": "", "erreurs": [], "lancement": identifiant})
+        load_dotenv(RACINE / ".env", override=True)
+        config = reglages()
+        liste = taches(config)
+        with VERROU:
+            ETAT["taches"] = len(liste)
+        total, nouvelles = executer_taches(liste, config, details)
+        statut = "terminé" if total else "échec"
+        base.marquer_doublons()
+    except Exception as erreur:
+        noter_erreur(details, "collecte", "lancement", erreur)
+    finally:
+        try:
+            if identifiant:
+                base.terminer_lancement(identifiant, statut, total, nouvelles, details)
+        finally:
+            with VERROU:
+                ETAT.update({"en_cours": False, "fin": base.maintenant(), "courant": ""})
     return {"total": total, "nouvelles": nouvelles, "details": details}
 
 

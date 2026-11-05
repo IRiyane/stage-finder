@@ -57,13 +57,19 @@ domaine majoritairement data / IA.
   (le terminal de Claude Code est Git Bash sous Windows ; ne pas toucher au `.venv`).
 - Relecture complète du projet faite le 5 nov. : voir « Problèmes connus » pour ce qui reste.
 
+**5 nov. — bloquants restants (R2.4, R3.5, R1.5)**
+- Page Collecte : les erreurs de progression sont insérées avec `textContent` (plus d'`innerHTML`).
+- `collecter()` en `try/except/finally` : quelle que soit l'erreur (YAML, entreprise sans `nom`, SQLite), le lancement
+  est terminé (« échec » + message dans la source `collecte`) et `ETAT["en_cours"]` repasse à False.
+  Boucle sortie dans `executer_taches()`, erreurs notées par `noter_erreur()`.
+- README : adresse de la boîte dédiée retirée. Elle reste dans l'historique Git déjà poussé sur GitHub
+  (réécriture de l'historique non faite, à décider).
+- 2 tests ajoutés (24 au total). Plus aucun bloquant connu.
+
 ## Problèmes connus
 
-1. **Bloquants restants (relecture du 5 nov.)** :
-   - R2.4 : `web/templates/collecte.html:80` insère les erreurs avec `innerHTML` sans échappement (→ `textContent`) ;
-   - R3.5 : une erreur hors de la boucle de `collecter()` (YAML, SQLite) laisse le lancement « en cours » et le bouton
-     bloqué (→ `try/finally`) ;
-   - R1.5 : adresse de la boîte dédiée écrite en dur dans `README.md` (ligne « Phase 1 bis »).
+1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
+   (le bouton est quand même débloqué) ; si `debuter_lancement` échoue, rien n'est écrit en base.
 2. **Importants restants** : R3.3 (48 requêtes de détail simultanées possibles, 12 en dur dans la découverte),
    R4.3 (offre sans URL enregistrée), R1.6 (`scien(ce|tist)` classe « science des matériaux » en data),
    R10.4 (10 lecteurs sans test au format réel), R8.2 (« Soft skills », « clé OK »), R7.4 (code mort dans `ats.py`).
@@ -82,7 +88,7 @@ domaine majoritairement data / IA.
 
 ## Prochaines étapes (ordre proposé, à valider avec Riyane avant chaque étape)
 
-1. Corriger les 3 bloquants restants (R2.4, R3.5, R1.5), puis les importants.
+1. Corriger les points importants de la relecture (R3.3, R4.3, R1.6, R10.4, R8.2, R7.4).
 2. Tester chaque agrégateur dès que les clés sont dans `.env` ; ajuster les lecteurs sur les vraies réponses.
 3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
    Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.

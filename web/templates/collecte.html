@@ -77,7 +77,11 @@ async function suivre() {
     document.getElementById("compteur").textContent = `${e.faites} / ${e.taches}`;
     document.getElementById("offres").textContent = e.offres;
     document.getElementById("courant").textContent = e.courant;
-    document.getElementById("erreurs").innerHTML = e.erreurs.map(m => `<li>${m}</li>`).join("");
+    document.getElementById("erreurs").replaceChildren(...e.erreurs.map(m => {
+      const li = document.createElement("li");
+      li.textContent = m;
+      return li;
+    }));
     setTimeout(suivre, 1000);
   } else if (!bloc.hidden) {
     location.reload();

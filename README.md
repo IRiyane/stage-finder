@@ -105,7 +105,7 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 
 - [x] Phase 0 : installation, serveur, lecture du CV, validation du profil
 - [x] Phase 1 : collecte des offres (ATS, agrégateurs), page Offres avec recherche, filtres et tri
-- [ ] Phase 1 bis : lecture des alertes e-mail
+- [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, adresse dans `.env`)
 - [ ] Phase 2 : règles bac+4 / dates / durée, score sur ton profil, compétences manquantes
 - [ ] Phase 3 : suivi des candidatures, offres écartées, tableau de bord
 - [ ] Phase 4 : nouvelles sources, vérification des offres encore ouvertes

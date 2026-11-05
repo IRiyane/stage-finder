@@ -1,7 +1,8 @@
 import pytest
 import requests
+import yaml
 
-from src import base
+from src import base, collecte
 from src.collecte import masquer
 from src.nettoyage import cle_doublon, date_iso, enrichir, est_data, type_contrat, zone
 from src.sources import agregateurs, ats
@@ -155,6 +156,20 @@ def test_cles_masquees_dans_les_erreurs(monkeypatch):
 @pytest.fixture
 def base_temporaire(tmp_path, monkeypatch):
     monkeypatch.setenv("STAGE_FINDER_BASE", str(tmp_path / "test.db"))
+
+
+def test_collecte_terminee_meme_si_la_config_est_invalide(base_temporaire, monkeypatch):
+    def config_invalide():
+        raise yaml.YAMLError("sources.yaml illisible")
+
+    monkeypatch.setattr(collecte, "load_dotenv", lambda *args, **kwargs: None)
+    monkeypatch.setattr(collecte, "reglages", config_invalide)
+    monkeypatch.setitem(collecte.ETAT, "en_cours", True)
+    collecte.collecter()
+    assert collecte.ETAT["en_cours"] is False
+    dernier = base.lancements(1)[0]
+    assert dernier["statut"] == "échec"
+    assert "sources.yaml illisible" in dernier["details"]["collecte"]["messages"][0]
 
 
 def test_enregistrement_doublons_et_recherche(base_temporaire):

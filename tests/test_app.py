@@ -32,6 +32,13 @@ def test_pages(client):
         assert client.get(chemin).status_code == 200
 
 
+def test_page_collecte_sans_innerhtml(client, monkeypatch):
+    monkeypatch.setattr("src.app.load_dotenv", lambda *args, **kwargs: None)
+    reponse = client.get("/collecte")
+    assert reponse.status_code == 200
+    assert "textContent" in reponse.text and "innerHTML" not in reponse.text
+
+
 def test_fichier_non_pdf(client):
     reponse = client.post("/cv", files={"fichier": ("cv.txt", b"bonjour", "text/plain")})
     assert reponse.status_code == 400
