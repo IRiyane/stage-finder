@@ -1,0 +1,4 @@
+# Réglages du tri des offres selon le profil.
+
+# Écart accepté (en mois) entre la date de début de l'offre et celle du profil avant d'afficher un avertissement.
+tolerance_debut_mois: 1

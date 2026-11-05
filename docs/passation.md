@@ -66,6 +66,28 @@ domaine majoritairement data / IA.
   (réécriture de l'historique non faite, à décider).
 - 2 tests ajoutés (24 au total). Plus aucun bloquant connu.
 
+**5 nov. — phase 2a : offres écartées et avertissements (R1.6, R4.6)**
+- `src/regles.py` : `analyser()` lit titre + description de chaque offre de stage et en tire `exclusion`
+  (« stage de fin d'études » strict, « réservé aux M2 »), `niveau` (avertissement : « fin d'études ou césure »,
+  « bac+5 en préparation », « niveau non précisé »), `duree_min`/`duree_max` (mention explicite) et `date_debut`
+  (AAAA-MM, seulement près d'un mot de début ou dans le titre).
+- Décisions validées : « étudiant(e) en M2 / dernière année » sans mention M1, bac+4 ou césure → écartée ;
+  la durée est signalée quand elle ne recoupe pas la plage du profil (« 4 à 6 mois » non signalé, « 6 mois » oui) ;
+  « pas un stage » et « hors data/IA » restent gérés par les filtres « Stages seulement » / « Data / IA seulement ».
+- `avertissements()` (calculé à l'affichage, selon le profil validé) : durée hors plage, début à plus de
+  `tolerance_debut_mois` (config/tri.yaml, 1 mois), hors Île-de-France. Sans profil : seulement l'avertissement de niveau.
+- Base : colonnes `exclusion`, `niveau`, `duree_min`, `duree_max`, `date_debut` ajoutées par migration automatique.
+  `regles.reanalyser()` relit toutes les offres de stage à la fin de chaque collecte (~8 s pour 5 000 offres) ;
+  à la main : `python -m src.regles`. Tant que ce n'est pas fait, les anciennes offres n'ont aucune analyse.
+- Page Offres : écartées masquées par défaut, case « Voir aussi les écartées », étiquettes d'avertissement ;
+  fiche : durée et début trouvés.
+- `valider()` ne garde la date de début du profil que si elle est au format AAAA-MM-JJ (sinon erreur 500 évitée).
+- Normalisation rapide `en_ascii()` dans regles.py (équivalente à `normaliser` sur les lettres accentuées) :
+  `normaliser` prenait 60 % du temps.
+- Expressions écrites à partir de phrases inventées (data/ non ouvert) : à ajuster sur des passages réels
+  que Riyane colle.
+- 31 tests (7 dans `tests/test_regles.py`).
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -84,7 +106,11 @@ domaine majoritairement data / IA.
 7. Les sites carrière SuccessFactors (Bouygues Telecom…), Taleo, iCIMS ne sont pas couverts.
 8. Le projet est dans un dossier OneDrive : risque de verrouillage de la base SQLite pendant une synchronisation.
    Conseillé : déplacer le dossier hors de OneDrive.
-9. La page Offres ne trie pas encore selon le profil : les stages de fin d'études et réservés aux M2 apparaissent.
+9. Phase 2a, conseils de relecture non retenus pour l'instant (à reprendre si besoin) :
+   - « Au début de notre aventure, en mars 2015 » donne une date de début 2015-03 (ignorer les années passées) ;
+   - « dernière année de licence » est écarté comme M2 (limiter à master / école d'ingénieur) ;
+   - « pas de stage de césure » fait passer un fin d'études strict en simple avertissement (formes négatives) ;
+   - la liste des étapes du README ne montre pas l'avancement partiel de la phase 2.
 
 ## Prochaines étapes (ordre proposé, à valider avec Riyane avant chaque étape)
 
@@ -92,13 +118,12 @@ domaine majoritairement data / IA.
 2. Tester chaque agrégateur dès que les clés sont dans `.env` ; ajuster les lecteurs sur les vraies réponses.
 3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
    Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.
-4. **Phase 2 — tri selon le profil** :
-   - règles bac+4 / dates / durée (exclusions et avertissements, review.md R1.6) ; date de début seulement près d'un mot
-     de début (R4.6) ;
-   - score sur 100 : similarité (embeddings locaux `intfloat/multilingual-e5-small`, repli TF-IDF) 40 %, compétences
-     validées trouvées dans l'offre 35 %, titre fortement data/IA 25 % ; détail du score affiché ;
-   - compétences demandées que le profil n'a pas, affichées comme des manques ;
-   - classement ESN / client final ; vérification « offre encore ouverte ».
+4. **Phase 2 — tri selon le profil** (2a faite) :
+   - 2b : score sur 100 : similarité TF-IDF en Python pur 40 % (embeddings `multilingual-e5-small` plus tard,
+     dépendance lourde), compétences validées trouvées dans l'offre 35 %, titre fortement data/IA 25 % ;
+     tri « pertinence » et détail du score affiché ;
+   - 2c : compétences demandées que le profil n'a pas, affichées comme des manques ;
+   - 2d : classement ESN / client final (`config/esn.yaml`) ; « peut-être fermée » si non revue à la dernière collecte.
 5. **Phase 3** : suivi des candidatures (statuts, notes, dates), offres écartées avec raison et bouton « repêcher »,
    tableau de bord, page « compétences les plus demandées comparées aux miennes ».
 6. **Phase 4** : SuccessFactors, autres tenants Workday, découverte via Common Crawl, distance depuis Courbevoie

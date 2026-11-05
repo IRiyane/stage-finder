@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 
 from dotenv import load_dotenv
 
-from src import base, collecte
+from src import base, collecte, regles
 from src.lecture_cv import lire_cv
 from src.sources import agregateurs
 
@@ -22,19 +22,24 @@ app = FastAPI(title="Stage Finder")
 app.mount("/static", StaticFiles(directory=RACINE / "web" / "static"), name="static")
 pages = Jinja2Templates(directory=RACINE / "web" / "templates")
 
-MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-        "septembre", "octobre", "novembre", "décembre"]
-
-
 def date_fr(valeur):
     try:
         jour = datetime.fromisoformat(valeur)
     except (TypeError, ValueError):
         return valeur or "non précisé"
-    return f"{jour.day} {MOIS[jour.month - 1]} {jour.year}"
+    return f"{jour.day} {regles.NOMS_MOIS[jour.month - 1]} {jour.year}"
 
 
 pages.env.filters["date_fr"] = date_fr
+pages.env.filters["mois_fr"] = regles.mois_fr
+
+
+def ajouter_avertissements(offres):
+    criteres = (base.profil_actuel() or {}).get("criteres") or {}
+    tolerance = regles.tolerance_debut()
+    for o in offres:
+        o["avertissements"] = regles.avertissements(o, criteres, tolerance)
+    return offres
 
 
 @app.get("/")
@@ -104,7 +109,7 @@ def valider(
     choisies = list(dict.fromkeys(competences + ajoutees))
     criteres = {
         "type_contrat": type_contrat,
-        "debut": debut or None,
+        "debut": debut if re.fullmatch(r"\d{4}-\d{2}-\d{2}", debut) else None,
         "duree_min_mois": int(duree_min_mois) if duree_min_mois.isdigit() else None,
         "duree_max_mois": int(duree_max_mois) if duree_max_mois.isdigit() else None,
         "niveau": niveau or None,
@@ -137,13 +142,14 @@ def api_collecte():
 
 @app.get("/offres")
 def page_offres(request: Request, q: str = "", source: str = "", zone: str = "", stage: str = "", data: str = "",
-                nouvelles: str = "", tri: str = "recent", page: int = 1, f: str = ""):
+                nouvelles: str = "", tri: str = "recent", page: int = 1, f: str = "", ecartees: str = ""):
     filtres = {"q": q, "source": source, "zone": zone, "tri": tri,
-               "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles)}
+               "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
+               "ecartees": bool(ecartees)}
     total, offres = base.chercher_offres(q, source, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
-                                         tri, max(page, 1))
+                                         tri, max(page, 1), ecartees=filtres["ecartees"])
     return pages.TemplateResponse(request, "offres.html", {
-        "offres": offres, "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
+        "offres": ajouter_avertissements(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
         "stats": base.statistiques(), "base_url": "/offres?" + urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
         "debut_dernier": base.debut_dernier_lancement(),
@@ -155,4 +161,4 @@ def page_offre(request: Request, identifiant: str):
     offre = base.lire_offre(identifiant)
     if not offre:
         return RedirectResponse("/offres", status_code=303)
-    return pages.TemplateResponse(request, "offre.html", {"offre": offre})
+    return pages.TemplateResponse(request, "offre.html", {"offre": ajouter_avertissements([offre])[0]})

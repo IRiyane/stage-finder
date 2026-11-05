@@ -9,10 +9,18 @@
     <dt>Entreprise</dt><dd>{{ offre.entreprise or "non précisée" }}</dd>
     <dt>Lieu</dt><dd>{{ offre.lieu or "non précisé" }} ({{ offre.zone }})</dd>
     <dt>Contrat</dt><dd>{{ offre.type_contrat }}{% if offre.contrat_brut %} · {{ offre.contrat_brut }}{% endif %}</dd>
+    <dt>Début indiqué</dt><dd>{{ offre.date_debut | mois_fr }}</dd>
+    <dt>Durée indiquée</dt><dd>{% if offre.duree_min %}{{ offre.duree_min }}{% if offre.duree_max != offre.duree_min %} à {{ offre.duree_max }}{% endif %} mois{% else %}non précisée{% endif %}</dd>
     <dt>Publiée</dt><dd>{{ offre.date_publication | date_fr if offre.date_publication else "date inconnue" }}</dd>
     <dt>Source</dt><dd>{{ offre.source }}</dd>
     <dt>Vue la première fois</dt><dd>{{ offre.premiere_vue | date_fr }}</dd>
   </dl>
+  {% if offre.exclusion or offre.avertissements %}
+  <p class="offre-regles">
+    {% if offre.exclusion %}<span class="badge ecartee">écartée : {{ offre.exclusion }}</span>{% endif %}
+    {% for a in offre.avertissements %}<span class="badge attention">{{ a }}</span>{% endfor %}
+  </p>
+  {% endif %}
   <a class="bouton" href="{{ offre.url }}" target="_blank" rel="noopener">Voir l'offre sur le site ↗</a>
 </section>
 

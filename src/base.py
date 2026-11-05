@@ -55,6 +55,8 @@ PRIORITE = {"greenhouse": 0, "lever": 0, "ashby": 0, "smartrecruiters": 0, "work
             "jooble": 3, "careerjet": 3}
 COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url", "date_publication",
             "description", "contrat_brut", "type_contrat", "est_data", "cle"]
+COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer", "duree_max": "integer",
+                    "date_debut": "text"}
 
 
 def chemin_base():
@@ -67,6 +69,10 @@ def connexion():
     con = sqlite3.connect(chemin, timeout=30)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    existantes = {ligne[1] for ligne in con.execute("pragma table_info(offres)")}
+    for nom, type_sql in COLONNES_ANALYSE.items():
+        if nom not in existantes:
+            con.execute(f"alter table offres add column {nom} {type_sql}")
     return con
 
 
@@ -137,6 +143,19 @@ def marquer_doublons():
                 con.executemany("update offres set doublon = 1 where id = ?", [(m["id"],) for m in membres[1:]])
 
 
+def textes_offres():
+    with connexion() as con:
+        return [dict(l) for l in con.execute(
+            "select id, titre, description from offres where type_contrat like 'stage%'")]
+
+
+def enregistrer_analyses(analyses):
+    noms = list(COLONNES_ANALYSE)
+    with connexion() as con:
+        con.executemany(f"update offres set {', '.join(f'{n} = ?' for n in noms)} where id = ?",
+                        [[a[n] for n in noms] + [a["id"]] for a in analyses])
+
+
 def debuter_lancement():
     with connexion() as con:
         return con.execute("insert into lancements (debut, statut) values (?, 'en cours')", (maintenant(),)).lastrowid
@@ -168,8 +187,10 @@ TRIS = {
 
 
 def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
-                    page=1, par_page=50, jours=30):
+                    page=1, par_page=50, jours=30, ecartees=False):
     conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
+    if not ecartees:
+        conditions.append("exclusion is null")
     if stage:
         conditions.append("type_contrat like 'stage%'")
     if data:
@@ -191,7 +212,7 @@ def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvell
         total = con.execute(f"select count(*) from offres where {ou}", valeurs).fetchone()[0]
         lignes = con.execute(
             f"select id, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
-            f"premiere_vue from offres where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
+            f"premiere_vue, {', '.join(COLONNES_ANALYSE)} from offres where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
             valeurs + [par_page, (page - 1) * par_page]).fetchall()
     return total, [dict(l) for l in lignes]
 

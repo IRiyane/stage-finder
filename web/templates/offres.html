@@ -24,6 +24,7 @@
   <label class="case"><input type="checkbox" name="stage" value="1" {{ "checked" if filtres.stage }}> Stages seulement</label>
   <label class="case"><input type="checkbox" name="data" value="1" {{ "checked" if filtres.data }}> Data / IA seulement</label>
   <label class="case"><input type="checkbox" name="nouvelles" value="1" {{ "checked" if filtres.nouvelles }}> Nouvelles</label>
+  <label class="case"><input type="checkbox" name="ecartees" value="1" {{ "checked" if filtres.ecartees }}> Voir aussi les écartées</label>
   <button class="bouton" type="submit">Filtrer</button>
   <a class="bouton secondaire" href="/offres">Réinitialiser</a>
 </form>
@@ -48,6 +49,12 @@
       · <span class="badge zone-{{ 'idf' if o.zone == 'Île-de-France' else 'fr' if o.zone == 'France' else 'autre' }}">{{ o.zone }}</span>
       {% if o.type_contrat == "stage ?" %}<span class="badge attention">stage à confirmer</span>{% endif %}
     </div>
+    {% if o.exclusion or o.avertissements %}
+    <div class="offre-regles">
+      {% if o.exclusion %}<span class="badge ecartee">écartée : {{ o.exclusion }}</span>{% endif %}
+      {% for a in o.avertissements %}<span class="badge attention">{{ a }}</span>{% endfor %}
+    </div>
+    {% endif %}
     <div class="offre-pied discret">
       {{ o.source }} · publiée {{ o.date_publication | date_fr if o.date_publication else "date inconnue" }}
       · <a href="{{ o.url }}" target="_blank" rel="noopener">voir l'offre ↗</a>

@@ -36,6 +36,7 @@ Le serveur est lancé avec `--reload` :
 | Page Collecte | `web/templates/collecte.html` + fonctions `page_collecte`, `lancer_collecte` |
 | Lecture de chaque source | `src/sources/ats.py` (ATS), `src/sources/agregateurs.py` (API à clé) |
 | Détection stage / data-IA / zone | `src/nettoyage.py` (listes de mots et de villes en haut du fichier) |
+| Offres écartées (fin d'études, M2) et avertissements (niveau, durée, début, zone) | `src/regles.py` (expressions en haut du fichier) ; tolérance sur la date de début : `config/tri.yaml` |
 | Déroulement de la collecte | `src/collecte.py` |
 | Couleurs, tailles, mise en page | `web/static/style.css` (variables en haut du fichier) |
 | Lecture du CV (sections, dates, compétences) | `src/lecture_cv.py` |
@@ -49,6 +50,9 @@ Pour ajouter une page : une fonction `@app.get("/ma-page")` dans `src/app.py`, u
 Page **Collecte** du site, bouton **Lancer la collecte** : la barre de progression avance source par source.
 Une collecte complète prend quelques minutes (Thales et Airbus sont les plus longs).
 En ligne de commande : `.venv\Scripts\python -m src.collecte`.
+
+À la fin de chaque collecte, toutes les offres sont relues par `src/regles.py` (offres écartées, durée, date de début).
+Après une modification de ces règles, pour relire les offres sans recollecter : `.venv\Scripts\python -m src.regles`.
 
 Sources utilisées, toutes légales (aucun scraping de LinkedIn, Indeed ni Welcome to the Jungle) :
 
