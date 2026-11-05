@@ -73,7 +73,7 @@ def test_scores_esn_et_offres_fermees(base_temporaire):
     assert score.recalculer() == 3
     total, liste = base.chercher_offres(tri="pertinence")
     assert liste[0]["url"] == "u1" and liste[0]["score"] >= liste[1]["score"] >= liste[2]["score"]
-    assert sorted(o["url"] for o in base.chercher_offres(sans_esn=True)[1]) == ["u1", "u2"]
+    assert [o["esn"] for o in sorted(liste, key=lambda o: o["url"])] == [0, 0, 1]
 
     lancement = base.debuter_lancement()
     base.terminer_lancement(lancement, "terminé", 1, 0, {})

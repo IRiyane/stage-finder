@@ -13,7 +13,7 @@
   <h2>Où j'en suis</h2>
   <div class="etiquettes">
     {% for statut, liste in groupes.items() %}
-    <a class="etiquette {{ '' if liste else 'inactive' }}" href="/offres?f=1&amp;statut={{ statut | urlencode }}&amp;ecartees=1">{{ statut }} : {{ liste | length }}</a>
+    <a class="etiquette {{ '' if liste else 'inactive' }}" href="/offres?f=1&amp;statut={{ statut | urlencode }}&amp;niveau=bac45">{{ statut }} : {{ liste | length }}</a>
     {% endfor %}
   </div>
   <p class="discret">{{ total }} offres suivies.</p>

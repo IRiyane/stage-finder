@@ -17,8 +17,17 @@
   </select>
   <select name="statut" aria-label="Suivi">
     <option value="">Toutes (suivies ou non)</option>
+    <option value="enregistrees" {{ "selected" if filtres.statut == "enregistrees" }}>Enregistrées seulement</option>
     <option value="suivies" {{ "selected" if filtres.statut == "suivies" }}>Suivies seulement</option>
     {% for s in statuts %}<option value="{{ s }}" {{ "selected" if filtres.statut == s }}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="niveau" aria-label="Niveau">
+    <option value="bac4" {{ "selected" if filtres.niveau == "bac4" }}>Niveau Bac+4</option>
+    <option value="bac45" {{ "selected" if filtres.niveau == "bac45" }}>Niveau Bac+4 / Bac+5</option>
+  </select>
+  <select name="duree" aria-label="Durée">
+    <option value="">Toute durée</option>
+    {% for d in durees %}<option value="{{ d }}" {{ "selected" if filtres.duree == d }}>{{ d }} mois</option>{% endfor %}
   </select>
   <select name="tri">
     <option value="pertinence" {{ "selected" if filtres.tri == "pertinence" }}>Pertinence (score)</option>
@@ -30,12 +39,11 @@
   <label class="case"><input type="checkbox" name="stage" value="1" {{ "checked" if filtres.stage }}> Stages seulement</label>
   <label class="case"><input type="checkbox" name="data" value="1" {{ "checked" if filtres.data }}> Data / IA seulement</label>
   <label class="case"><input type="checkbox" name="nouvelles" value="1" {{ "checked" if filtres.nouvelles }}> Nouvelles</label>
-  <label class="case"><input type="checkbox" name="ecartees" value="1" {{ "checked" if filtres.ecartees }}> Voir aussi les écartées</label>
-  <label class="case"><input type="checkbox" name="sans_esn" value="1" {{ "checked" if filtres.sans_esn }}> Masquer les ESN</label>
   <button class="bouton" type="submit">Filtrer</button>
   <a class="bouton secondaire" href="/offres">Réinitialiser</a>
 </form>
 
+<p class="discret">Bac+4 : les stages de fin d'études et ceux réservés aux M2 sont masqués. Durée : les offres qui ne précisent pas leur durée restent affichées.</p>
 <p class="discret"><strong>{{ total }}</strong> offres affichées · base : {{ stats.total }} offres, {{ stats.stages }} stages, {{ stats.stages_data }} stages data/IA</p>
 
 {% if not offres %}
@@ -45,10 +53,14 @@
 {% else %}
 <div class="liste-offres">
   {% for o in offres %}
-  <article class="offre">
+  <article class="offre" id="o-{{ o.id }}">
     <div class="offre-tete">
       <a class="offre-titre" href="/offres/{{ o.id }}">{{ o.titre }}</a>
       <span class="offre-badges">
+        <form method="post" action="/offres/{{ o.id }}/enregistrer">
+          <input type="hidden" name="retour" value="{{ retour }}">
+          {% include "bouton_enregistrer.html" %}
+        </form>
         {% if o.statut %}<span class="badge statut">{{ o.statut }}</span>{% endif %}
         {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
         {% if o.score is not none %}<span class="badge score" title="similarité {{ o.detail_score.similarite }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}">{{ o.score }} / 100</span>{% endif %}
@@ -59,6 +71,7 @@
       · {{ o.lieu[:60] if o.lieu else "lieu non précisé" }}
       · <span class="badge zone-{{ 'idf' if o.zone == 'Île-de-France' else 'fr' if o.zone == 'France' else 'autre' }}">{{ o.zone }}</span>
       {% if o.type_contrat == "stage ?" %}<span class="badge attention">stage à confirmer</span>{% endif %}
+      {% if o.duree_min %}· {{ o.duree_min }}{% if o.duree_max != o.duree_min %} à {{ o.duree_max }}{% endif %} mois{% endif %}
       {% if o.esn %}<span class="badge">ESN</span>{% endif %}
     </div>
     {% if o.exclusion or o.avertissements or o.peut_etre_fermee %}

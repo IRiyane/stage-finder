@@ -34,6 +34,8 @@ Le serveur est lancé avec `--reload` :
 | Page Offres (liste, filtres, tri) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
 | Fiche d'une offre | `web/templates/offre.html` + fonction `page_offre` |
 | Suivi d'une offre (statut, dates, notes, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; liste des statuts : `STATUTS` dans `src/base.py` |
+| Bouton « Enregistrer » (liste et fiche) | `web/templates/bouton_enregistrer.html` + fonction `enregistrer_offre` ; filtre « Enregistrées seulement » dans `chercher_offres` |
+| Filtres Niveau (Bac+4 / Bac+4-5) et Durée (4, 5, 6 mois) | `web/templates/offres.html` + `page_offres` ; durées proposées : `DUREES` dans `src/base.py` |
 | Page Candidatures (tableau de bord, relances) | `web/templates/candidatures.html` + fonction `page_candidatures` |
 | Page Compétences demandées | `web/templates/competences.html` + fonction `page_competences` ; comptage : `competences_demandees` dans `src/base.py` |
 | Page Collecte | `web/templates/collecte.html` + fonctions `page_collecte`, `lancer_collecte` |
@@ -41,9 +43,9 @@ Le serveur est lancé avec `--reload` :
 | Détection stage / data-IA / zone | `src/nettoyage.py` (listes de mots et de villes en haut du fichier) |
 | Offres écartées (fin d'études, M2) et avertissements (niveau, durée, début, zone) | `src/regles.py` (expressions en haut du fichier) ; tolérance sur la date de début : `config/tri.yaml` |
 | Score sur 100 et compétences demandées / manquantes | `src/score.py` ; répartition des points : `config/tri.yaml` |
-| Liste des ESN (étiquette « ESN », case « Masquer les ESN ») | `config/esn.yaml` |
+| Liste des ESN (étiquette « ESN ») | `config/esn.yaml` |
 | Déroulement de la collecte | `src/collecte.py` |
-| Couleurs, tailles, mise en page | `web/static/style.css` (variables en haut du fichier) |
+| Couleurs (mode sombre), tailles, mise en page | `web/static/style.css` (variables de couleur en haut du fichier) |
 | Lecture du CV (sections, dates, compétences) | `src/lecture_cv.py` |
 | Liste des compétences reconnues | `config/referentiel_competences.yaml` |
 | Base de données | `src/base.py` |

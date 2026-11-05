@@ -79,3 +79,41 @@ def test_competences_demandees(client):
     base.valider_profil(identifiant_profil, ["Python"], {})
     page = client.get("/competences").text
     assert "Python" in page and '<span class="oui">oui</span>' in page and '<span class="non">non</span>' in page
+
+
+def test_enregistrer_une_offre(client):
+    u1 = identifiant("u1")
+    client.post(f"/offres/{u1}/suivi", data={"statut": "postulée", "notes": "ok"})
+    reponse = client.post(f"/offres/{u1}/enregistrer", data={"retour": "/offres?f=1&zone=France"},
+                          follow_redirects=False)
+    assert reponse.headers["location"] == f"/offres?f=1&zone=France#o-{u1}"
+    suivi = base.lire_suivi(u1)
+    assert suivi["enregistree"] == 1 and suivi["statut"] == "postulée" and suivi["notes"] == "ok"
+    assert [o["url"] for o in base.chercher_offres(statut="enregistrees")[1]] == ["u1"]
+    assert "★ Enregistrée" in client.get("/offres").text and "★ Enregistrée" in client.get(f"/offres/{u1}").text
+    client.post(f"/offres/{u1}/suivi", data={"statut": "entretien"})
+    assert base.lire_suivi(u1)["enregistree"] == 1
+    for retour in ["https://exemple.com", "//exemple.com", "/offres/../cv"]:
+        reponse = client.post(f"/offres/{u1}/enregistrer", data={"retour": retour}, follow_redirects=False)
+        assert reponse.headers["location"] == f"/offres/{u1}"
+    assert base.lire_suivi(u1)["enregistree"] == 0
+    assert "☆ Enregistrer" in client.get(f"/offres/{u1}").text
+    assert client.post("/offres/inconnue/enregistrer", follow_redirects=False).headers["location"] == "/offres"
+    assert base.lire_suivi("inconnue") is None
+
+
+def test_filtres_niveau_et_duree(client):
+    base.enregistrer_offres([
+        enrichir({"source": "lever", "entreprise": "Gamma", "titre": "Stage Data Engineer", "url": "u3",
+                  "lieu": "Paris", "pays": "France", "description": "Stage de 6 mois. Python. Bac+4."}),
+        enrichir({"source": "lever", "entreprise": "Delta", "titre": "Stage Data Analyst", "url": "u4",
+                  "lieu": "Paris", "pays": "France", "description": "Stage de 4 mois. SQL. Bac+4."}),
+    ])
+    regles.reanalyser()
+    page = client.get("/offres").text
+    assert "Alpha" in page and "Beta" not in page and "Masquer les ESN" not in page
+    assert "Beta" in client.get("/offres?f=1&stage=1&data=1&niveau=bac45").text
+    six = client.get("/offres?f=1&stage=1&data=1&duree=6").text
+    assert "Gamma" in six and "Delta" not in six and "Alpha" in six
+    assert "Delta" in client.get("/offres?f=1&stage=1&data=1&duree=9").text
+    assert client.get("/offres?duree=²").status_code == 200

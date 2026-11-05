@@ -69,6 +69,7 @@ def test_validation_du_profil(client):
     assert profil["criteres"]["debut"] == "2027-04-13"
     assert profil["criteres"]["duree_max_mois"] == 5
     assert "Jeanne" in client.get("/").text
-    client.post(f"/cv/{identifiant}", data={"debut": "avril 2027"})
-    assert base.profil_actuel()["criteres"]["debut"] is None
+    client.post(f"/cv/{identifiant}", data={"debut": "avril 2027", "duree_min_mois": "²", "duree_max_mois": "٣"})
+    criteres = base.profil_actuel()["criteres"]
+    assert criteres["debut"] is None and criteres["duree_min_mois"] is None and criteres["duree_max_mois"] is None
     assert client.get("/offres").status_code == 200

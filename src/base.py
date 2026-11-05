@@ -48,6 +48,7 @@ create table if not exists suivi (
     date_relance text,
     notes text not null default '',
     repechee integer not null default 0,
+    enregistree integer not null default 0,
     modifie_le text not null
 );
 create table if not exists lancements (
@@ -69,6 +70,7 @@ COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url"
 COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer", "duree_max": "integer",
                     "date_debut": "text", "competences": "text", "esn": "integer"}
 COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
+DUREES = [4, 5, 6]
 STATUTS = ["à postuler", "postulée", "relancée", "entretien", "refusée", "acceptée", "abandonnée"]
 ATS = [source for source, rang in PRIORITE.items() if rang == 0]
 PEUT_ETRE_FERMEE = (
@@ -97,6 +99,8 @@ def connexion():
     for nom, type_sql in (COLONNES_ANALYSE | COLONNES_SCORE).items():
         if nom not in existantes:
             con.execute(f"alter table offres add column {nom} {type_sql}")
+    if "enregistree" not in {ligne[1] for ligne in con.execute("pragma table_info(suivi)")}:
+        con.execute("alter table suivi add column enregistree integer not null default 0")
     return con
 
 
@@ -218,17 +222,20 @@ TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 
 
 def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
-                    page=1, par_page=50, jours=30, ecartees=False, sans_esn=False, statut=""):
+                    page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None):
     conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
     if not ecartees:
         conditions.append("(exclusion is null or coalesce(suivi.repechee, 0) = 1)")
     if statut == "suivies":
         conditions.append("suivi.statut is not null")
+    elif statut == "enregistrees":
+        conditions.append("suivi.enregistree = 1")
     elif statut in STATUTS:
         conditions.append("suivi.statut = ?")
         valeurs.append(statut)
-    if sans_esn:
-        conditions.append("coalesce(esn, 0) = 0")
+    if duree in DUREES:
+        conditions.append("(duree_min is null or (duree_min <= ? and duree_max >= ?))")
+        valeurs += [duree, duree]
     if stage:
         conditions.append("type_contrat like 'stage%'")
     if data:
@@ -251,7 +258,7 @@ def chercher_offres(texte="", source="", zone="", stage=True, data=True, nouvell
         total = con.execute(f"select count(*) from {jointure} where {ou}", valeurs).fetchone()[0]
         lignes = con.execute(
             f"select id, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
-            f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, suivi.statut, suivi.repechee, "
+            f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, suivi.statut, suivi.repechee, suivi.enregistree, "
             f"{PEUT_ETRE_FERMEE} from {jointure} where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
             valeurs_fermee() + valeurs + [par_page, (page - 1) * par_page]).fetchall()
     return total, [dict(l) for l in lignes]
@@ -284,6 +291,14 @@ def enregistrer_suivi(offre_id, statut, date_candidature, date_relance, notes, r
             "date_candidature = excluded.date_candidature, date_relance = excluded.date_relance, "
             "notes = excluded.notes, repechee = excluded.repechee, modifie_le = excluded.modifie_le",
             (offre_id, statut, date_candidature, date_relance, notes, int(repechee), maintenant()))
+
+
+def basculer_enregistree(offre_id):
+    with connexion() as con:
+        con.execute(
+            "insert into suivi (offre_id, enregistree, modifie_le) values (?, 1, ?) on conflict (offre_id) "
+            "do update set enregistree = 1 - enregistree, modifie_le = excluded.modifie_le",
+            (offre_id, maintenant()))
 
 
 def candidatures():

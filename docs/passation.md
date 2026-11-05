@@ -99,7 +99,7 @@ domaine majoritairement data / IA.
 - Compétences demandées : `regles.competences_demandees()` cherche les synonymes du référentiel dans l'offre, sans les
   sigles ambigus (R6.4) ; stockées dans la colonne `competences`. La fiche affiche celles que le profil a et celles
   qui manquent (information seulement, le profil n'est jamais modifié).
-- ESN : `config/esn.yaml` (32 noms) ; colonne `esn` ; étiquette « ESN » et case « Masquer les ESN ».
+- ESN : `config/esn.yaml` (32 noms) ; colonne `esn` ; étiquette « ESN » (case « Masquer les ESN » retirée ensuite).
 - « Peut-être fermée » : offre d'ATS non revue à la dernière collecte alors qu'une autre offre de la même entreprise
   (même source) l'a été ; calculé à l'affichage (index `offres_entreprise_vue`).
 - `python -m src.regles` relit les offres puis recalcule les scores.
@@ -120,6 +120,18 @@ domaine majoritairement data / IA.
   (hors écartés), avec la part d'offres et « dans mon profil : oui / non ». Rien n'est ajouté au profil.
 - Menu : Candidatures et Compétences demandées. review.md R8.1 : les deux pages ajoutées à la liste.
 - 40 tests (5 dans `tests/test_suivi.py`).
+
+**5 nov. — retouches demandées par Riyane (enregistrer, mode sombre, filtres)**
+- Bouton « ☆ Enregistrer / ★ Enregistrée » à côté de chaque offre de la liste et sur la fiche : un clic coche, un
+  second décoche (POST `/offres/{id}/enregistrer`, colonne `suivi.enregistree`, ajoutée par migration). Indépendant
+  du statut et des notes. Retour à la même page de liste (paramètre `retour` limité à `/offres?…`, sinon la fiche).
+  Option « Enregistrées seulement » dans le filtre Suivi.
+- Mode sombre par défaut : couleurs en variables en haut de `style.css`, plus aucune couleur claire en dur.
+- Case « Masquer les ESN » retirée (l'étiquette ESN reste). Case « Voir aussi les écartées » remplacée par le
+  filtre Niveau : Bac+4 (par défaut, masque fin d'études et réservé M2) ou Bac+4 / Bac+5 (les montre).
+- Filtre Durée : 4, 5 ou 6 mois (`base.DUREES`) ; garde les offres dont la durée indiquée couvre ce nombre de mois,
+  **et celles qui ne précisent pas leur durée** (sinon la plupart disparaîtraient). La durée s'affiche dans la liste.
+- 42 tests.
 
 ## Problèmes connus
 
@@ -154,6 +166,11 @@ domaine majoritairement data / IA.
    - `date_valide()` accepte « 2026-99-99 » et des chiffres non ASCII (ajouter `re.ASCII` et `date.fromisoformat`) ;
    - /candidatures compte toutes les offres suivies, mais le lien vers /offres ne montre que celles vues depuis
      30 jours et non doublons : une vieille candidature n'y apparaît pas.
+   Retouches (enregistrer, mode sombre, filtres), conseils non retenus :
+   - aucun POST (enregistrer, suivi, lancer la collecte) ne vérifie l'origine : un autre site ouvert pendant que le
+     serveur tourne pourrait envoyer un formulaire à 127.0.0.1:8000 (refuser si `Sec-Fetch-Site: cross-site`) ;
+   - `.enregistrer.actif` garde deux couleurs en dur (jaune) au lieu de variables ;
+   - filtres Niveau et Durée sans libellé visible.
 10. Score : la similarité est relative à l'offre la plus proche (la meilleure a toujours 40) ; le score n'a donc de sens
     qu'en comparaison. Les embeddings locaux (`multilingual-e5-small`) restent une piste, au prix d'une dépendance
     lourde (torch). Le recalcul à la validation du profil se fait en direct (la page attend quelques secondes).

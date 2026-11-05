@@ -121,8 +121,8 @@ def valider(
     criteres = {
         "type_contrat": type_contrat,
         "debut": date_valide(debut),
-        "duree_min_mois": int(duree_min_mois) if duree_min_mois.isdigit() else None,
-        "duree_max_mois": int(duree_max_mois) if duree_max_mois.isdigit() else None,
+        "duree_min_mois": int(duree_min_mois) if re.fullmatch(r"[0-9]{1,2}", duree_min_mois) else None,
+        "duree_max_mois": int(duree_max_mois) if re.fullmatch(r"[0-9]{1,2}", duree_max_mois) else None,
         "niveau": niveau or None,
         "zone_preferee": zone_preferee,
         "toute_la_france": bool(toute_la_france),
@@ -154,18 +154,20 @@ def api_collecte():
 
 @app.get("/offres")
 def page_offres(request: Request, q: str = "", source: str = "", zone: str = "", stage: str = "", data: str = "",
-                nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", ecartees: str = "",
-                sans_esn: str = "", statut: str = ""):
+                nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", niveau: str = "",
+                duree: str = "", statut: str = ""):
     tri = tri or ("pertinence" if base.profil_actuel() else "recent")
     filtres = {"q": q, "source": source, "zone": zone, "tri": tri,
                "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
-               "ecartees": bool(ecartees), "sans_esn": bool(sans_esn), "statut": statut}
+               "niveau": "bac45" if niveau == "bac45" else "bac4",
+               "duree": {str(d): d for d in base.DUREES}.get(duree), "statut": statut}
     total, offres = base.chercher_offres(q, source, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
-                                         tri, max(page, 1), ecartees=filtres["ecartees"], sans_esn=filtres["sans_esn"],
-                                         statut=statut)
+                                         tri, max(page, 1), ecartees=filtres["niveau"] == "bac45",
+                                         statut=statut, duree=filtres["duree"])
     return pages.TemplateResponse(request, "offres.html", {
         "offres": completer(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
-        "stats": base.statistiques(), "statuts": base.STATUTS, "base_url": "/offres?" + urlencode(
+        "stats": base.statistiques(), "statuts": base.STATUTS, "durees": base.DUREES,
+        "retour": request.url.path + ("?" + request.url.query if request.url.query else ""), "base_url": "/offres?" + urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
         "debut_dernier": base.debut_dernier_lancement(),
     })
@@ -190,6 +192,17 @@ def suivre_offre(identifiant: str, statut: str = Form(default=""), date_candidat
     base.enregistrer_suivi(identifiant, statut if statut in base.STATUTS else None, date_valide(date_candidature),
                            date_valide(date_relance), notes.strip()[:5000], bool(repechee))
     return RedirectResponse(f"/offres/{identifiant}?enregistre=1", status_code=303)
+
+
+@app.post("/offres/{identifiant}/enregistrer")
+def enregistrer_offre(identifiant: str, retour: str = Form(default="")):
+    if not base.lire_offre(identifiant):
+        return RedirectResponse("/offres", status_code=303)
+    base.basculer_enregistree(identifiant)
+    if not re.fullmatch(r"/offres(\?[\w%&=+.,~-]*)?", retour):
+        retour = f"/offres/{identifiant}"
+    ancre = "" if retour.startswith(f"/offres/{identifiant}") else f"#o-{identifiant}"
+    return RedirectResponse(retour + ancre, status_code=303)
 
 
 @app.get("/candidatures")

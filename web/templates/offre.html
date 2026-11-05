@@ -2,7 +2,12 @@
 {% block titre %}{{ offre.titre }} · Stage Finder{% endblock %}
 {% block contenu %}
 <p><a href="javascript:history.back()">← Retour aux offres</a></p>
-<h1>{{ offre.titre }}</h1>
+<div class="ligne-titre">
+  <h1>{{ offre.titre }}</h1>
+  <form method="post" action="/offres/{{ offre.id }}/enregistrer">
+    {% with o = {"enregistree": suivi.enregistree} %}{% include "bouton_enregistrer.html" %}{% endwith %}
+  </form>
+</div>
 
 <section class="carte">
   <dl class="infos">
