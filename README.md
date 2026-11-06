@@ -93,6 +93,13 @@ Sources utilisées, toutes légales (aucun scraping de LinkedIn, Indeed ni Welco
 
 Réglages (`config/sources.yaml`) : les recherches envoyées aux agrégateurs, le nombre de pages, les sources à désactiver.
 
+Quotas des clés gratuites, à surveiller :
+
+- **SerpApi (Google Jobs)** : 250 recherches par mois ; une collecte en utilise 4 (`requetes_google_jobs`).
+- **Jooble** : 500 requêtes **au total**, pour toute la vie de la clé ; une collecte en utilise 4 (`requetes_jooble`
+  × `pages.jooble`), sans jamais réessayer après une erreur. Une clé Jooble est liée au pays où elle a été créée : une clé demandée sur fr.jooble.org
+  s'utilise avec `jooble_domaine: fr.jooble.org` (une clé de jooble.org ne donne que les offres des États-Unis).
+
 ### Ajouter une entreprise
 
 Dans `config/entreprises.yaml`, ajouter deux lignes avec l'URL de sa page carrière :

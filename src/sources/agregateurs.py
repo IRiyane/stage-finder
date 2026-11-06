@@ -1,3 +1,5 @@
+import re
+
 from src import cles
 
 from src.sources.ats import offre
@@ -22,10 +24,17 @@ def adzuna(s, requete, pages=2):
     return resultats
 
 
-def jooble(s, requete, pages=2):
+JOOBLE_DOMAINE = "fr.jooble.org"
+
+
+def domaine_jooble(domaine):
+    return domaine if re.fullmatch(r"([a-z]{2}\.)?jooble\.org", str(domaine)) else JOOBLE_DOMAINE
+
+
+def jooble(s, requete, pages=1, domaine=JOOBLE_DOMAINE):
     resultats = []
     for page in range(1, pages + 1):
-        r = s.post(f"https://jooble.org/api/{cles.valeur('JOOBLE_API_KEY')}",
+        r = s.post(f"https://{domaine_jooble(domaine)}/api/{cles.valeur('JOOBLE_API_KEY')}",
                    json={"keywords": requete, "location": "France", "page": str(page)}, timeout=30)
         r.raise_for_status()
         lot = r.json().get("jobs", [])

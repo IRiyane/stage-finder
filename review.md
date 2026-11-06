@@ -107,6 +107,9 @@ Niveaux :
 - **R5.3 — BLOQUANT** — Workday : le total n'est renvoyé que sur la première page ; le conserver pour paginer.
 - **R5.4 — IMPORTANT** — Lever : tester aussi l'instance européenne `api.eu.lever.co`.
 - **R5.6 — IMPORTANT** — Workable renvoie souvent 429 : ne jamais bloquer la collecte en attendant (voir R3.2).
+- **R5.7 — IMPORTANT** — Jooble : appel `POST https://<domaine du pays>/api/<clé>` (clé liée au pays : `fr.jooble.org`
+  pour la France, jamais `jooble.org` qui ne donne que les États-Unis) ; domaine limité à `([a-z]{2}.)?jooble.org`
+  pour ne jamais envoyer la clé ailleurs ; quota gratuit de 500 requêtes à vie : rester à quelques requêtes par collecte (4 par défaut) et ne jamais refaire de tentative.
 
 ## 6. Lecture du CV
 

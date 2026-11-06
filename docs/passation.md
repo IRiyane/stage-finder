@@ -238,6 +238,31 @@ domaine majoritairement data / IA.
   comparaison `derniere_vue` (« T ») avec `datetime(...)` (espace) : quelques heures d'écart le jour limite.
 - `tests/test_doublons_suivi.py` (18 tests). 70 tests.
 
+**7 nov. — vérification des appels Jooble et SerpApi (erreurs 403 sur Jooble)**
+- Documentation officielle lue (help.jooble.org, article « REST API Documentation » et « How to connect », modifiés le
+  16 août 2026) : chaque domaine Jooble (pays) a sa propre clé ; une clé de jooble.org ne donne que les offres des
+  États-Unis ; 403 = clé invalide ou absente ; quota gratuit de 500 requêtes au total pour la vie de la clé. Un ticket
+  GitHub (Earlgrey99/EECS-449-group-16, issue 3) demande justement un domaine configurable pour les clés régionales.
+- La clé de Riyane a été demandée sur fr.jooble.org (formulaire en français) alors que le site appelait jooble.org :
+  cause probable des 403. `fr.jooble.org/api/` existe (testé avec une fausse clé : 403, pas 404). Le bon domaine
+  n'a pas pu être confirmé avec la vraie clé (non lue) : à vérifier par Riyane avec une collecte.
+- Corrections : domaine Jooble dans `config/sources.yaml` (`jooble_domaine: fr.jooble.org`), limité par expression
+  régulière aux domaines jooble.org ; `requetes_jooble: 4` et 1 page (4 requêtes par collecte, ~125 collectes) ;
+  `taches()` lit `requetes_<source>` pour chaque agrégateur. review.md : R5.7.
+- SerpApi (serpapi.com/google-jobs-api) : nos paramètres sont conformes (`engine=google_jobs`, `q`, `gl`, `hl`,
+  `next_page_token` ; `start` abandonné par Google, non utilisé). `posted_at` relatif (« il y a 4 jours ») est lu
+  par `date_iso` ; « semaine » et « mois » ne le sont pas (date vide).
+- Après relecture (2 points IMPORTANTS) : Jooble sans nouvelle tentative (`session(0)` via `SANS_NOUVEL_ESSAI` dans
+  `collecte.executer`), sinon une erreur 429/5xx pouvait coûter jusqu'à 4 requêtes du quota à vie ; plafond par défaut
+  de 4 recherches pour Google Jobs et Jooble (`LIMITES`) si le réglage manque dans le yaml. R5.7 placée après R5.6.
+- Conseils non retenus : pas de test d'une `RetryError` masquée (vérifié à la main) ; `location: "France"` pour
+  SerpApi (la doc conseille une ville) ; domaine Jooble refusé remplacé sans message ; si le 403 persiste avec
+  fr.jooble.org, essayer `jooble_domaine: jooble.org`.
+- Dernière relecture (OK, vérifiée avec un serveur local en 429 : 1 requête par page) : `requetes_jooble: 0` est
+  traité comme absent (4 recherches) ; le lien « obtenir la clé » de Jooble dans `src/cles.py` pointe vers
+  jooble.org/api/about (clé États-Unis) au lieu de fr.jooble.org/api/about.
+- 72 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base

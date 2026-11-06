@@ -16,11 +16,17 @@ requetes:
 # Nombre de pages demandées par recherche.
 pages:
   adzuna: 2
-  jooble: 2
+  jooble: 1
   google_jobs: 1
 
 # Google Jobs (SerpApi) : 250 recherches gratuites par mois, donc seulement les N premières requêtes.
 requetes_google_jobs: 4
+
+# Jooble : 500 requêtes au total pour toute la vie de la clé gratuite (pas par mois).
+# 4 recherches x 1 page = 4 requêtes par collecte, soit environ 125 collectes.
+requetes_jooble: 4
+# Domaine du pays où la clé a été créée (une clé de jooble.org ne donne que les offres des États-Unis).
+jooble_domaine: fr.jooble.org
 
 # Sources à ignorer, par exemple : [jooble, workable]
 sources_desactivees: []

@@ -2,6 +2,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import partial
 from pathlib import Path
 from urllib.parse import quote, quote_plus
 
@@ -14,6 +15,8 @@ from src.sources import agregateurs, ats
 
 RACINE = Path(__file__).resolve().parent.parent
 VERROU = threading.Lock()
+LIMITES = {"google_jobs": 4, "jooble": 4}
+SANS_NOUVEL_ESSAI = {"jooble"}
 ETAT = {"en_cours": False, "taches": 0, "faites": 0, "offres": 0, "debut": None, "fin": None,
         "courant": "", "erreurs": [], "lancement": None}
 
@@ -51,8 +54,9 @@ def taches(config):
         fonction = agregateurs.AGREGATEURS[nom][0]
         pages = (config.get("pages") or {}).get(nom, 1)
         requetes = config.get("requetes") or []
-        if nom == "google_jobs":
-            requetes = requetes[: config.get("requetes_google_jobs", 4)]
+        requetes = requetes[: config.get(f"requetes_{nom}") or LIMITES.get(nom, len(requetes))]
+        if nom == "jooble":
+            fonction = partial(fonction, domaine=config.get("jooble_domaine", agregateurs.JOOBLE_DOMAINE))
         for requete in requetes:
             liste.append((nom, requete, lambda s, f=fonction, q=requete, p=pages: f(s, q, p)))
     return liste
@@ -60,7 +64,7 @@ def taches(config):
 
 def executer(tache):
     source, libelle, fonction = tache
-    s = session()
+    s = session(0 if source in SANS_NOUVEL_ESSAI else 3)
     debut = time.time()
     offres = [enrichir(o) for o in fonction(s) if o.get("titre")]
     offres = [o for o in offres if o["zone"] != "étranger"]

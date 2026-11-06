@@ -192,3 +192,44 @@ def test_enregistrement_doublons_et_recherche(base_temporaire):
     assert total == 1
     total, _ = base.chercher_offres(zone="Île-de-France", data=False)
     assert total == 1
+
+
+def test_jooble_domaine_du_pays_et_quota(monkeypatch):
+    monkeypatch.setenv("JOOBLE_API_KEY", "cle-jooble-fictive-123")
+    appels = []
+
+    class SessionJooble:
+        def post(self, url, json=None, **kwargs):
+            appels.append((url, json))
+            return Reponse({"totalCount": 0, "jobs": []})
+
+    agregateurs.jooble(SessionJooble(), "stage data")
+    agregateurs.jooble(SessionJooble(), "stage data", domaine="evil.example.com/x?")
+    agregateurs.jooble(SessionJooble(), "stage data", domaine="uk.jooble.org")
+    assert [u for u, _ in appels] == ["https://fr.jooble.org/api/cle-jooble-fictive-123"] * 2 + [
+        "https://uk.jooble.org/api/cle-jooble-fictive-123"]
+    assert appels[0][1] == {"keywords": "stage data", "location": "France", "page": "1"}
+
+    monkeypatch.setattr(collecte, "entreprises", lambda: [])
+    monkeypatch.setenv("SERPAPI_API_KEY", "cle-serpapi-fictive")
+    config = collecte.reglages()
+    liste = collecte.taches(config)
+    nombres = {nom: sum(1 for t in liste if t[0] == nom) for nom in ("jooble", "google_jobs")}
+    assert nombres == {"jooble": config["requetes_jooble"], "google_jobs": config["requetes_google_jobs"]}
+    assert config["pages"]["jooble"] * config["requetes_jooble"] <= 4
+    sans_limites = {"requetes": config["requetes"], "requetes_jooble": None}
+    nombres = {nom: sum(1 for t in collecte.taches(sans_limites) if t[0] == nom) for nom in ("jooble", "google_jobs")}
+    assert nombres == {"jooble": 4, "google_jobs": 4}
+
+
+def test_jooble_sans_nouvelle_tentative(monkeypatch):
+    essais = {}
+
+    def session_notee(nombre=3):
+        essais[len(essais)] = nombre
+        return None
+
+    monkeypatch.setattr(collecte, "session", session_notee)
+    collecte.executer(("jooble", "stage data", lambda s: []))
+    collecte.executer(("lever", "Alpha", lambda s: []))
+    assert essais == {0: 0, 1: 3}
