@@ -2,7 +2,7 @@ import pytest
 import requests
 import yaml
 
-from src import base, collecte
+from src import base, cles, collecte
 from src.collecte import masquer
 from src.nettoyage import cle_doublon, date_iso, enrichir, est_data, type_contrat, zone
 from src.sources import agregateurs, ats
@@ -139,6 +139,7 @@ def test_lecteur_workday_pagination():
 def test_cles_masquees_dans_les_erreurs(monkeypatch):
     monkeypatch.setenv("JOOBLE_API_KEY", "cle-jooble-fictive-123")
     monkeypatch.setenv("SERPAPI_API_KEY", "a+b/c=fictive")
+    cles.toutes()
     refus = requests.Response()
     refus.status_code, refus.reason = 403, "Forbidden"
     refus.url = "https://jooble.org/api/cle-jooble-fictive-123"
@@ -162,7 +163,6 @@ def test_collecte_terminee_meme_si_la_config_est_invalide(base_temporaire, monke
     def config_invalide():
         raise yaml.YAMLError("sources.yaml illisible")
 
-    monkeypatch.setattr(collecte, "load_dotenv", lambda *args, **kwargs: None)
     monkeypatch.setattr(collecte, "reglages", config_invalide)
     monkeypatch.setitem(collecte.ETAT, "en_cours", True)
     collecte.collecter()

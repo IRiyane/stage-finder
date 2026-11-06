@@ -19,7 +19,7 @@ domaine majoritairement data / IA.
 - Sources : uniquement légales (voir review.md R1.1). Welcome to the Jungle interdit en collecte directe
   (CGU sections 4 et 7.1) → ses offres arriveront par les alertes e-mail.
 - Alertes e-mail : une boîte Gmail dédiée a été créée pour recevoir les alertes (pas la boîte perso).
-  L'adresse et le mot de passe d'application iront dans `.env` (à ajouter : `ALERTES_IMAP_*`), jamais dans le code.
+  L'adresse et le mot de passe d'application seront chiffrés comme les clés d'API (à ajouter dans `CHAMPS` de `src/cles.py` : `ALERTES_IMAP_*`), jamais dans le code.
   Lecture en IMAP standard. Proton Mail écarté (IMAP réservé aux comptes payants via Bridge).
 - LinkedIn : ne pas créer de second compte (CGU : un seul compte, au vrai nom). Les alertes de son vrai compte
   seront transférées vers la boîte dédiée par un filtre Gmail.
@@ -146,6 +146,51 @@ domaine majoritairement data / IA.
 - Page Offres : filtre Source retiré ; filtre Suivi : toutes, offres suivies, offres postulées.
 - 43 tests.
 
+**6 nov. — bouton Postulée (demande de Riyane)**
+- À côté de « Suivre », bouton « ✓ Postulée » (POST `/offres/{id}/postuler`, `base.basculer_postulee`) : statut
+  `postulée`, date de candidature = aujourd'hui si aucune n'était notée. Repêchage conservé.
+  Un second clic sur « ✓ Postulée » (vert) annule : plus de statut, date de candidature effacée (`base.basculer_postulee`).
+- Les offres postulées n'apparaissent plus dans « Toutes les offres » ; seulement avec le filtre « Offres postulées »
+  (et sur /candidatures).
+- Fiche : la liste Statut du formulaire « Mon suivi » propose « postulée » par défaut, même pour une offre suivie
+  (il suffit de cliquer sur Enregistrer).
+- Vérification du paramètre `retour` mise dans `retour_valide()` (app.py), partagée par Suivre et Postulée.
+- Bouton « ✕ Masquer » : troisième statut `masquée` (`base.basculer_masquee`, POST `/offres/{id}/masquer`).
+  L'offre sort de « Toutes les offres », reste visible avec le filtre « Offres masquées » ; un clic sur
+  « ✕ Masquée » la remet. Les offres masquées ne sont pas comptées sur /candidatures.
+  Avec un filtre de statut (suivies, postulées, masquées), les offres écartées sont aussi montrées, quel que soit le Niveau.
+- 46 tests.
+
+**6 nov. — clés d'API chiffrées, saisies dans la page Collecte (local, prêt pour la mise en ligne)**
+- `src/cles.py` : liste des clés (`CHAMPS`, avec libellé et lien), chiffrement Fernet (`cryptography`), table `cles`
+  (nom, valeur chiffrée, 4 derniers caractères si la clé en a au moins 12, date). `cles.valeur(nom)` : variable
+  d'environnement si elle existe (serveur en ligne), sinon valeur déchiffrée.
+- Clé maîtresse : variable `STAGE_FINDER_CLE_MAITRESSE` si elle existe (en ligne : secret de l'hébergeur), sinon
+  trousseau du système via `keyring` (Windows : Gestionnaire d'identification, service `stage-finder`, compte
+  `cle-maitresse`), créée au premier besoin. Testé sur le PC de Riyane (WinVaultKeyring) avec une entrée d'essai supprimée.
+- Page Collecte, partie « Clés d'API » : un champ mot de passe par clé, jamais réaffiché ; état « enregistrée ••••1234 »,
+  « illisible, à ressaisir » (clé maîtresse changée), « fournie par le serveur » ; bouton Supprimer dans un formulaire
+  séparé (sinon Entrée dans un champ déclencherait le premier « Supprimer »). POST `/collecte/cles`.
+- `.env` n'est plus lu : `python-dotenv` retiré, `.env.example` supprimé ; review.md R2.1, R3.6 et R11.2 réécrites.
+- `tests/conftest.py` : chaque test a sa base temporaire et une clé maîtresse jetable ; le trousseau réel est interdit.
+- `.claude/settings.json` : refus Read/Edit de `.env` et `data/` pour les outils de fichiers de Claude Code. Le mode
+  sandbox de Claude Code (blocage par le système) a été essayé : sans effet dans la session en cours (commandes toujours
+  sous le compte de Riyane), donc retiré faute de pouvoir le vérifier. À tester dans une nouvelle session.
+- Limite connue : tout programme lancé avec le compte Windows de Riyane peut demander la clé maîtresse au trousseau.
+- Masquage des erreurs : `cles.retenir()` garde en mémoire chaque clé lue (`cles.VUES`) et `collecte.masquer()` masque
+  toutes celles-là, sans relire la base. Ainsi une clé supprimée ou remplacée pendant une collecte reste masquée
+  (point BLOQUANT de la relecture, testé). `cles.toutes()` lit toutes les clés en une seule connexion (début de collecte,
+  `disponibles()`).
+- Conseils non retenus : clé maîtresse mal formée sur un serveur → erreur 500 à l'enregistrement d'une clé ; pas de
+  verrou autour de la création de la clé maîtresse ; le message « valeur refusée » ne dit pas laquelle ;
+  `/collecte?cles_enregistrees=abc` → 422 ; route POST `async` avec appels bloquants.
+  Seconde relecture (OK) : l'IP publique détectée automatiquement pour Careerjet n'est pas masquée dans les erreurs
+  (déjà le cas avec `.env` ; correction : `cles.retenir()` sur le retour d'ipify) ; `cles.toutes()` appelé deux fois
+  au début d'une collecte ; une valeur d'un seul caractère serait masquée partout dans les messages.
+- Pour la mise en ligne (pas faite) : connexion par mot de passe, HTTPS, protection CSRF de tous les POST (dont
+  `/collecte/cles`), révision de R2.2 (écoute locale), clé maîtresse en secret de l'hébergeur.
+- 52 tests (6 dans `tests/test_cles.py`).
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -193,7 +238,7 @@ domaine majoritairement data / IA.
 ## Prochaines étapes (ordre proposé, à valider avec Riyane avant chaque étape)
 
 1. Corriger les points importants de la relecture (R3.3, R4.3, R1.6, R10.4, R8.2, R7.4).
-2. Tester chaque agrégateur dès que les clés sont dans `.env` ; ajuster les lecteurs sur les vraies réponses.
+2. Tester chaque agrégateur dès que les clés sont enregistrées dans la page Collecte ; ajuster les lecteurs sur les vraies réponses.
 3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
    Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.
 4. **Phase 2 — tri selon le profil** : faite (2a à 2d). Ajuster les règles sur des offres réelles.

@@ -9,9 +9,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from dotenv import load_dotenv
-
-from src import base, collecte, regles, score
+from src import base, cles, collecte, regles, score
 from src.lecture_cv import lire_cv
 from src.sources import agregateurs
 
@@ -133,12 +131,23 @@ def valider(
 
 
 @app.get("/collecte")
-def page_collecte(request: Request):
-    load_dotenv(RACINE / ".env", override=True)
+def page_collecte(request: Request, cles_enregistrees: int = 0):
     return pages.TemplateResponse(request, "collecte.html", {
         "etat": collecte.etat(), "lancements": base.lancements(), "cles": agregateurs.disponibles(),
-        "nb_entreprises": len(collecte.entreprises()),
+        "nb_entreprises": len(collecte.entreprises()), "champs": cles.etats(),
+        "cles_enregistrees": cles_enregistrees,
     })
+
+
+@app.post("/collecte/cles")
+async def enregistrer_cles(request: Request):
+    formulaire = await request.form()
+    if formulaire.get("supprimer") in cles.CHAMPS:
+        cles.supprimer(formulaire["supprimer"])
+        return RedirectResponse("/collecte?cles_enregistrees=1#cles", status_code=303)
+    refusees = [nom for nom in cles.CHAMPS
+                if str(formulaire.get(nom, "")).strip() and not cles.enregistrer(nom, str(formulaire[nom]))]
+    return RedirectResponse(f"/collecte?cles_enregistrees={2 if refusees else 1}#cles", status_code=303)
 
 
 @app.post("/collecte/lancer")
@@ -195,21 +204,41 @@ def suivre_offre(identifiant: str, statut: str = Form(default=""), date_candidat
     return RedirectResponse(f"/offres/{identifiant}?enregistre=1", status_code=303)
 
 
+def retour_valide(retour, identifiant):
+    return retour if re.fullmatch(r"/offres(\?[\w%&=+.,~-]*)?", retour) else f"/offres/{identifiant}"
+
+
 @app.post("/offres/{identifiant}/suivre")
 def basculer_suivi(identifiant: str, retour: str = Form(default="")):
     if not base.lire_offre(identifiant):
         return RedirectResponse("/offres", status_code=303)
     base.basculer_suivie(identifiant)
-    if not re.fullmatch(r"/offres(\?[\w%&=+.,~-]*)?", retour):
-        retour = f"/offres/{identifiant}"
+    retour = retour_valide(retour, identifiant)
     ancre = "" if retour.startswith(f"/offres/{identifiant}") else f"#o-{identifiant}"
     return RedirectResponse(retour + ancre, status_code=303)
+
+
+@app.post("/offres/{identifiant}/postuler")
+def postuler(identifiant: str, retour: str = Form(default="")):
+    if not base.lire_offre(identifiant):
+        return RedirectResponse("/offres", status_code=303)
+    base.basculer_postulee(identifiant, date.today().isoformat())
+    retour = retour_valide(retour, identifiant)
+    return RedirectResponse(retour, status_code=303)
+
+
+@app.post("/offres/{identifiant}/masquer")
+def masquer(identifiant: str, retour: str = Form(default="")):
+    if not base.lire_offre(identifiant):
+        return RedirectResponse("/offres", status_code=303)
+    base.basculer_masquee(identifiant)
+    return RedirectResponse(retour_valide(retour, identifiant), status_code=303)
 
 
 @app.get("/candidatures")
 def page_candidatures(request: Request):
     liste = base.candidatures()
-    groupes = {s: [c for c in liste if c["statut"] == s] for s in base.STATUTS}
+    groupes = {s: [c for c in liste if c["statut"] == s] for s in ["suivie", "postulée"]}
     return pages.TemplateResponse(request, "candidatures.html", {
         "groupes": groupes, "total": len(liste),
     })

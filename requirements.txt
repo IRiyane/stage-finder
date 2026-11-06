@@ -7,4 +7,5 @@ PyYAML
 pytest
 httpx
 requests
-python-dotenv
+cryptography
+keyring

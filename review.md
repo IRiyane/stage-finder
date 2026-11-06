@@ -45,9 +45,12 @@ Niveaux :
 
 ## 2. Sécurité
 
-- **R2.1 — BLOQUANT — Secrets.** Les clés d'API sont lues uniquement depuis `.env` (via `os.environ`).
-  `.env.example` ne contient que des valeurs vides. Aucune clé n'apparaît dans un message d'erreur, un journal (`print`),
-  la base (table `lancements`), une page HTML ou une URL affichée. Attention : `raise_for_status()` de requests met l'URL
+- **R2.1 — BLOQUANT — Secrets.** Les clés d'API sont lues uniquement via `cles.valeur()` (`src/cles.py`) : variable
+  d'environnement du serveur si elle existe, sinon valeur chiffrée (Fernet) de la table `cles`. La clé maîtresse vient de
+  la variable `STAGE_FINDER_CLE_MAITRESSE` ou du trousseau du système (Gestionnaire d'identification Windows), jamais d'un
+  fichier du projet. Aucune clé en clair dans un fichier, la base, un message d'erreur, un journal (`print`), la table
+  `lancements`, une page HTML (une clé enregistrée n'est jamais réaffichée, seulement ses 4 derniers caractères si elle en
+  a au moins 12) ou une URL affichée. Les tests n'utilisent jamais le trousseau réel (`tests/conftest.py`). Attention : `raise_for_status()` de requests met l'URL
   complète dans le message d'erreur ; une clé passée en paramètre ou dans le chemin de l'URL doit être masquée avant
   d'enregistrer ou d'afficher l'erreur.
 - **R2.2 — BLOQUANT — Écoute locale.** Le serveur écoute uniquement sur `127.0.0.1` (`lancer.bat`, `launch.json`, README).
@@ -75,7 +78,7 @@ Niveaux :
 - **R3.5 — BLOQUANT — Isolation des pannes.** L'échec d'une source (erreur réseau, 4xx, 5xx, JSON invalide) n'arrête
   jamais la collecte : l'erreur est comptée et enregistrée dans les détails du lancement, les autres sources continuent,
   le lancement se termine toujours avec un statut.
-- **R3.6 — IMPORTANT — Source sans clé.** Un agrégateur sans clé dans `.env` est ignoré sans erreur.
+- **R3.6 — IMPORTANT — Source sans clé.** Un agrégateur sans clé enregistrée est ignoré sans erreur.
 
 ## 4. Qualité des données
 
@@ -166,7 +169,7 @@ Niveaux :
 ## 11. Documentation et livraison
 
 - **R11.1 — IMPORTANT** — Le tableau « Modifier le site » du README est à jour quand une page ou un fichier est ajouté.
-- **R11.2 — IMPORTANT** — `.env.example` est à jour quand une clé est ajoutée (avec le lien pour l'obtenir).
+- **R11.2 — IMPORTANT** — `CHAMPS` dans `src/cles.py` est à jour quand une clé est ajoutée (avec le lien pour l'obtenir).
 - **R11.3 — IMPORTANT** — La liste des étapes du README reflète l'avancement réel.
 - **R11.4 — BLOQUANT** — Un zip livré exclut `data/`, `.env`, `.venv/`, `__pycache__/`, `.pytest_cache/` ;
   `.gitignore` contient ces mêmes entrées.

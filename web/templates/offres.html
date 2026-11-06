@@ -12,7 +12,7 @@
     <option value="France" {{ "selected" if filtres.zone == "France" }}>France</option>
   </select>
   <select name="statut" aria-label="Suivi">
-    <option value="">Toutes les offres</option>
+    <option value="">Toutes les offres (sauf postulées et masquées)</option>
     {% for s in statuts %}<option value="{{ s }}" {{ "selected" if filtres.statut == s }}>Offres {{ s }}s</option>{% endfor %}
   </select>
   <select name="niveau" aria-label="Niveau">

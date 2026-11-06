@@ -5,7 +5,7 @@
 <div class="ligne-titre">
   <h1>{{ offre.titre }}</h1>
   <form method="post" action="/offres/{{ offre.id }}/suivre">
-    {% with o = {"statut": suivi.statut} %}{% include "bouton_suivre.html" %}{% endwith %}
+    {% with o = {"id": offre.id, "statut": suivi.statut} %}{% include "bouton_suivre.html" %}{% endwith %}
   </form>
 </div>
 
@@ -38,7 +38,7 @@
       <label>Statut
         <select name="statut">
           <option value="">non suivie</option>
-          {% for s in statuts %}<option value="{{ s }}" {{ "selected" if suivi.statut == s }}>{{ s }}</option>{% endfor %}
+          {% for s in statuts %}<option value="{{ s }}" {{ "selected" if s == "postulée" }}>{{ s }}</option>{% endfor %}
         </select>
       </label>
       <label>Date de candidature (si postulée)

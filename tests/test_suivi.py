@@ -10,7 +10,6 @@ from src.nettoyage import enrichir
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("STAGE_FINDER_BASE", str(tmp_path / "test.db"))
-    monkeypatch.setattr("src.app.load_dotenv", lambda *args, **kwargs: None)
     from src.app import app
     base.enregistrer_offres([
         enrichir({"source": "lever", "entreprise": "Alpha", "titre": "Stage Data Analyst", "url": "u1",
@@ -93,7 +92,8 @@ def test_bouton_suivre(client):
     client.post(f"/offres/{u1}/suivi", data={"statut": "postulée", "date_candidature": "2026-11-05"})
     client.post(f"/offres/{u1}/suivre")
     assert base.lire_suivi(u1)["statut"] == "postulée"
-    assert "✓ Postulée" in client.get("/offres").text
+    assert "Alpha" not in client.get("/offres").text
+    assert "Alpha" in client.get("/offres?f=1&stage=1&data=1&statut=postulée").text
     client.post(f"/offres/{u1}/suivi", data={"statut": "suivie"})
     client.post(f"/offres/{u1}/suivre")
     assert base.lire_suivi(u1)["statut"] is None
@@ -129,3 +129,45 @@ def test_filtres_niveau_et_duree(client):
     assert "Gamma" in six and "Delta" not in six and "Alpha" in six
     assert "Delta" in client.get("/offres?f=1&stage=1&data=1&duree=9").text
     assert client.get("/offres?duree=²").status_code == 200
+
+
+def test_bouton_postulee(client):
+    u1 = identifiant("u1")
+    page = client.get("/offres").text
+    assert f'formaction="/offres/{u1}/postuler"' in page
+    reponse = client.post(f"/offres/{u1}/postuler", data={"retour": "/offres?f=1"}, follow_redirects=False)
+    assert reponse.headers["location"] == "/offres?f=1"
+    suivi = base.lire_suivi(u1)
+    assert suivi["statut"] == "postulée" and suivi["date_candidature"] == date.today().isoformat()
+    assert base.chercher_offres()[0] == 0
+    assert "✓ Postulée" in client.get(f"/offres/{u1}").text
+    client.post(f"/offres/{u1}/postuler")
+    suivi = base.lire_suivi(u1)
+    assert suivi["statut"] is None and suivi["date_candidature"] is None
+    assert base.chercher_offres()[0] == 1
+    client.post(f"/offres/{u1}/postuler")
+    reponse = client.post(f"/offres/{u1}/postuler", data={"retour": "https://exemple.com"}, follow_redirects=False)
+    assert reponse.headers["location"] == f"/offres/{u1}"
+    assert client.post("/offres/inconnue/postuler", follow_redirects=False).headers["location"] == "/offres"
+    assert base.lire_suivi("inconnue") is None
+
+
+def test_bouton_masquer(client):
+    u1 = identifiant("u1")
+    assert f'formaction="/offres/{u1}/masquer"' in client.get("/offres").text
+    reponse = client.post(f"/offres/{u1}/masquer", data={"retour": "/offres?f=1"}, follow_redirects=False)
+    assert reponse.headers["location"] == "/offres?f=1"
+    assert base.lire_suivi(u1)["statut"] == "masquée" and base.chercher_offres()[0] == 0
+    assert "Alpha" in client.get("/offres?f=1&stage=1&data=1&statut=masquée").text
+    assert "Aucune offre suivie" in client.get("/candidatures").text
+    client.post(f"/offres/{identifiant('u2')}/masquer")
+    assert "Beta" in client.get("/offres?f=1&stage=1&data=1&statut=masquée").text
+    client.post(f"/offres/{u1}/masquer")
+    assert base.lire_suivi(u1)["statut"] is None and base.chercher_offres()[0] == 1
+    assert client.post("/offres/inconnue/masquer", follow_redirects=False).headers["location"] == "/offres"
+    assert base.lire_suivi("inconnue") is None
+
+
+def test_formulaire_suivi_propose_postulee(client):
+    fiche = client.get(f"/offres/{identifiant('u1')}").text
+    assert '<option value="postulée" selected>' in fiche and '<option value="suivie" >' in fiche

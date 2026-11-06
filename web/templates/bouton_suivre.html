@@ -1,7 +1,13 @@
 {% if o.statut == "postulée" %}
-<span class="enregistrer postulee" title="Pour changer, ouvre l'offre">✓ Postulée</span>
-{% elif o.statut == "suivie" %}
+<button class="enregistrer postulee" type="submit" formaction="/offres/{{ o.id }}/postuler" aria-pressed="true" title="Cliquer pour annuler">✓ Postulée</button>
+{% elif o.statut == "masquée" %}
+<button class="enregistrer masquee" type="submit" formaction="/offres/{{ o.id }}/masquer" aria-pressed="true" title="Cliquer pour remettre l'offre dans la liste">✕ Masquée</button>
+{% else %}
+{% if o.statut == "suivie" %}
 <button class="enregistrer actif" type="submit" aria-pressed="true" title="Cliquer pour ne plus suivre">★ Suivie</button>
 {% else %}
 <button class="enregistrer" type="submit" aria-pressed="false">☆ Suivre</button>
+{% endif %}
+<button class="enregistrer" type="submit" formaction="/offres/{{ o.id }}/postuler" title="J'ai envoyé ma candidature">✓ Postulée</button>
+<button class="enregistrer" type="submit" formaction="/offres/{{ o.id }}/masquer" title="Ne plus voir cette offre (retrouvable avec le filtre Offres masquées)">✕ Masquer</button>
 {% endif %}

@@ -71,7 +71,7 @@ COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer
                     "date_debut": "text", "competences": "text", "esn": "integer"}
 COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
 DUREES = [4, 5, 6]
-STATUTS = ["suivie", "postulée"]
+STATUTS = ["suivie", "postulée", "masquée"]
 ANCIENS_STATUTS = {"à postuler": "suivie", "relancée": "postulée", "entretien": "postulée",
                    "refusée": "postulée", "acceptée": "postulée", "abandonnée": None}
 ATS = [source for source, rang in PRIORITE.items() if rang == 0]
@@ -234,11 +234,13 @@ TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
                     page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None):
     conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
-    if not ecartees:
+    if not ecartees and statut not in STATUTS:
         conditions.append("(exclusion is null or coalesce(suivi.repechee, 0) = 1)")
     if statut in STATUTS:
         conditions.append("suivi.statut = ?")
         valeurs.append(statut)
+    else:
+        conditions.append("coalesce(suivi.statut, '') not in ('postulée', 'masquée')")
     if duree in DUREES:
         conditions.append("(duree_min is null or (duree_min <= ? and duree_max >= ?))")
         valeurs += [duree, duree]
@@ -305,11 +307,31 @@ def basculer_suivie(offre_id):
             (offre_id, maintenant()))
 
 
+def basculer_postulee(offre_id, jour):
+    with connexion() as con:
+        con.execute(
+            "insert into suivi (offre_id, statut, date_candidature, modifie_le) values (?, 'postulée', ?, ?) "
+            "on conflict (offre_id) do update set "
+            "statut = case when statut = 'postulée' then null else 'postulée' end, "
+            "date_candidature = case when statut = 'postulée' then null "
+            "else coalesce(date_candidature, excluded.date_candidature) end, modifie_le = excluded.modifie_le",
+            (offre_id, jour, maintenant()))
+
+
+def basculer_masquee(offre_id):
+    with connexion() as con:
+        con.execute(
+            "insert into suivi (offre_id, statut, modifie_le) values (?, 'masquée', ?) on conflict (offre_id) "
+            "do update set statut = case when statut = 'masquée' then null else 'masquée' end, "
+            "date_candidature = null, modifie_le = excluded.modifie_le",
+            (offre_id, maintenant()))
+
+
 def candidatures():
     with connexion() as con:
         return [dict(l) for l in con.execute(
             "select suivi.*, offres.titre, offres.entreprise, offres.url, offres.zone, offres.score "
-            "from suivi join offres on offres.id = suivi.offre_id where suivi.statut is not null "
+            "from suivi join offres on offres.id = suivi.offre_id where suivi.statut in ('suivie', 'postulée') "
             "order by suivi.modifie_le desc")]
 
 

@@ -162,7 +162,7 @@ textarea { resize: vertical; }
 .non { color: var(--rouge); }
 a { color: var(--accent); }
 
-.offre-badges form { margin: 0; }
+.offre-badges form, .ligne-titre form { margin: 0; display: flex; gap: 0.3rem; }
 .enregistrer {
   font: inherit;
   font-size: 0.8rem;
@@ -176,7 +176,8 @@ a { color: var(--accent); }
 }
 .enregistrer:hover { border-color: var(--accent); color: var(--accent); }
 .enregistrer.actif { background: #f2c94c; border-color: #f2c94c; color: #2a2100; font-weight: 600; }
-.enregistrer.postulee { background: var(--vert-clair); border-color: var(--vert-clair); color: var(--vert); font-weight: 600; cursor: default; }
+.enregistrer.masquee { background: var(--rouge-clair); border-color: var(--rouge-clair); color: var(--rouge); font-weight: 600; }
+.enregistrer.postulee { background: var(--vert-clair); border-color: var(--vert-clair); color: var(--vert); font-weight: 600; }
 .ligne-titre h1 { margin: 0; }
 .ligne-titre { margin-bottom: 1rem; }
 .offre-regles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }

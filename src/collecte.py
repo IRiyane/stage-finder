@@ -1,4 +1,3 @@
-import os
 import sys
 import threading
 import time
@@ -7,9 +6,8 @@ from pathlib import Path
 from urllib.parse import quote, quote_plus
 
 import yaml
-from dotenv import load_dotenv
 
-from src import base, regles, score
+from src import base, cles, regles, score
 from src.nettoyage import enrichir
 from src.reseau import session
 from src.sources import agregateurs, ats
@@ -18,15 +16,12 @@ RACINE = Path(__file__).resolve().parent.parent
 VERROU = threading.Lock()
 ETAT = {"en_cours": False, "taches": 0, "faites": 0, "offres": 0, "debut": None, "fin": None,
         "courant": "", "erreurs": [], "lancement": None}
-SECRETS = [cle for _, cles in agregateurs.AGREGATEURS.values() for cle in cles] + ["CAREERJET_USER_IP"]
 
 
 def masquer(texte):
-    for cle in SECRETS:
-        valeur = os.environ.get(cle)
-        if valeur:
-            for forme in {valeur, quote(valeur, safe=""), quote_plus(valeur)}:
-                texte = texte.replace(forme, "***")
+    for valeur in cles.vues():
+        for forme in {valeur, quote(valeur, safe=""), quote_plus(valeur)}:
+            texte = texte.replace(forme, "***")
     return texte
 
 
@@ -116,7 +111,7 @@ def collecter():
         with VERROU:
             ETAT.update({"en_cours": True, "taches": 0, "faites": 0, "offres": 0, "debut": base.maintenant(),
                          "fin": None, "courant": "", "erreurs": [], "lancement": identifiant})
-        load_dotenv(RACINE / ".env", override=True)
+        cles.toutes()
         config = reglages()
         liste = taches(config)
         with VERROU:

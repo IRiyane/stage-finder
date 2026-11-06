@@ -33,7 +33,7 @@ Le serveur est lancé avec `--reload` :
 | Page de validation du profil | `web/templates/validation.html` + fonctions `page_validation` et `valider` |
 | Page Offres (liste, filtres, tri) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
 | Fiche d'une offre | `web/templates/offre.html` + fonction `page_offre` |
-| Suivi d'une offre (suivie / postulée, date de candidature, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; liste des statuts : `STATUTS` dans `src/base.py` |
+| Suivi d'une offre (suivie / postulée, date de candidature, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; boutons Suivre / Postulée / Masquer : `web/templates/bouton_suivre.html` + fonctions `basculer_suivi`, `postuler` et `masquer` ; liste des statuts : `STATUTS` dans `src/base.py` |
 | Bouton « Suivre » (liste et fiche) | `web/templates/bouton_suivre.html` + fonction `basculer_suivi` |
 | Filtres Niveau (Bac+4 / Bac+4-5) et Durée (4, 5, 6 mois) | `web/templates/offres.html` + `page_offres` ; durées proposées : `DUREES` dans `src/base.py` |
 | Page Candidatures (tableau de bord) | `web/templates/candidatures.html` + fonction `page_candidatures` |
@@ -45,6 +45,7 @@ Le serveur est lancé avec `--reload` :
 | Score sur 100 et compétences demandées / manquantes | `src/score.py` ; répartition des points : `config/tri.yaml` |
 | Liste des ESN (étiquette « ESN ») | `config/esn.yaml` |
 | Déroulement de la collecte | `src/collecte.py` |
+| Clés d'API (saisie, chiffrement) | partie « Clés d'API » de `web/templates/collecte.html` + fonction `enregistrer_cles` ; liste des clés et chiffrement : `src/cles.py` |
 | Couleurs (mode sombre), tailles, mise en page | `web/static/style.css` (variables de couleur en haut du fichier) |
 | Lecture du CV (sections, dates, compétences) | `src/lecture_cv.py` |
 | Liste des compétences reconnues | `config/referentiel_competences.yaml` |
@@ -72,8 +73,22 @@ Sources utilisées, toutes légales (aucun scraping de LinkedIn, Indeed ni Welco
 - **les ATS des entreprises** (`config/entreprises.yaml`) : Greenhouse, Lever, Ashby, SmartRecruiters, Workable,
   Recruitee, Teamtailor, Breezy et Workday. Sans clé, toujours actifs.
 - **les agrégateurs** : Adzuna, Jooble, France Travail, Careerjet et Google Jobs (via SerpApi).
-  Chacun s'active dès que sa clé est dans `.env` : copier `.env.example` en `.env` et remplir les clés.
-  Les liens pour créer les clés sont dans `.env.example`.
+  Chacun s'active dès que sa clé est enregistrée dans la page **Collecte**, partie « Clés d'API » (lien pour créer
+  chaque clé à côté du champ).
+
+### Où sont tes clés
+
+- Chaque clé est **chiffrée** (Fernet, bibliothèque `cryptography`) puis enregistrée dans la base (`data/`, table `cles`).
+  Sans la clé maîtresse, ce n'est qu'une suite de caractères illisible.
+- La **clé maîtresse** est créée au premier enregistrement et rangée dans le **Gestionnaire d'identification Windows**
+  (Panneau de configuration → Gestionnaire d'identification → Informations d'identification Windows → `stage-finder`),
+  protégée par ton compte Windows. Elle n'est ni dans le projet, ni dans OneDrive, ni dans Git.
+- Une clé enregistrée n'est **jamais réaffichée** : la page montre seulement « enregistrée ••••1234 ».
+- Si la clé maîtresse est supprimée, les clés deviennent « illisibles, à ressaisir ».
+- Limite : un programme lancé avec ton compte Windows peut demander la clé maîtresse, comme le site le fait.
+- Sur un serveur en ligne : définir la variable `STAGE_FINDER_CLE_MAITRESSE` dans les secrets de l'hébergeur (et,
+  au choix, chaque clé d'API directement en variable d'environnement : la page affiche alors « fournie par le serveur »).
+- L'ancien fichier `.env` n'est plus lu : ressaisis tes clés dans la page Collecte, puis supprime `.env`.
 
 Réglages (`config/sources.yaml`) : les recherches envoyées aux agrégateurs, le nombre de pages, les sources à désactiver.
 
@@ -108,6 +123,7 @@ Pour repartir de zéro : supprimer le dossier `data/`.
 - `review.md` : toutes les règles que le code doit respecter.
 - `CLAUDE.md` : consignes lues automatiquement par Claude Code, dont l'obligation de faire relire chaque modification.
 - `.claude/agents/relecteur.md` : l'agent qui applique `review.md` et rend un rapport, sans rien modifier.
+- `.claude/settings.json` : interdit aux outils de fichiers de Claude Code de lire ou modifier `.env` et `data/`.
 - `/relecture` dans Claude Code : lancer la relecture à la main (`.claude/commands/relecture.md`).
 
 ## Tests
@@ -122,7 +138,7 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 
 - [x] Phase 0 : installation, serveur, lecture du CV, validation du profil
 - [x] Phase 1 : collecte des offres (ATS, agrégateurs), page Offres avec recherche, filtres et tri
-- [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, adresse dans `.env`)
+- [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, identifiants chiffrés comme les clés d'API)
 - [x] Phase 2 : offres écartées et avertissements (bac+4, dates, durée), score sur ton profil, compétences manquantes,
   ESN, offres peut-être fermées
 - [x] Phase 3 : suivi des candidatures, repêchage d'une offre écartée, tableau de bord (suivie / postulée),

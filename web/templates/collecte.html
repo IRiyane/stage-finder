@@ -12,7 +12,7 @@
       </button>
     </form>
   </div>
-  <p class="discret">{{ nb_entreprises }} entreprises suivies (config/entreprises.yaml) + les agrégateurs dont la clé est renseignée dans .env.</p>
+  <p class="discret">{{ nb_entreprises }} entreprises suivies (config/entreprises.yaml) + les agrégateurs dont la clé est enregistrée plus bas.</p>
 
   <div id="progression" {% if not etat.en_cours %}hidden{% endif %}>
     <div class="barre"><div class="remplissage" id="remplissage" style="width: 0%"></div></div>
@@ -29,7 +29,38 @@
       <span class="etiquette {{ '' if actif else 'inactive' }}">{{ nom }} : {{ "clé OK" if actif else "pas de clé" }}</span>
     {% endfor %}
   </div>
-  <p class="discret">Pour activer un agrégateur : copier .env.example en .env et remplir sa clé. Pas besoin de redémarrer.</p>
+  <p class="discret">Pour activer un agrégateur : enregistre sa clé ci-dessous. Pas besoin de redémarrer.</p>
+</section>
+
+<section class="carte" id="cles">
+  <h2>Clés d'API</h2>
+  {% if cles_enregistrees == 1 %}<div class="message succes">Clés mises à jour.</div>{% endif %}
+  {% if cles_enregistrees == 2 %}<div class="message erreur">Une valeur a été refusée (espaces ou caractères spéciaux, ou plus de 500 caractères).</div>{% endif %}
+  <p class="discret">Chaque clé est chiffrée avant d'être enregistrée dans la base. La clé qui sert à la déchiffrer est rangée
+    dans le Gestionnaire d'identification Windows, hors du projet. Une clé enregistrée n'est jamais réaffichée :
+    pour la changer, colle la nouvelle par-dessus.</p>
+  <form method="post" action="/collecte/cles" autocomplete="off">
+    <table class="tableau">
+      <thead><tr><th>Clé</th><th>État</th><th>Nouvelle valeur</th><th></th></tr></thead>
+      <tbody>
+      {% for c in champs %}
+        <tr>
+          <td>{{ c.libelle }}{% if c.lien %}<br><a class="discret" href="{{ c.lien }}" target="_blank" rel="noopener">obtenir la clé ↗</a>{% endif %}</td>
+          <td>
+            {% if c.serveur %}<span class="oui">fournie par le serveur</span>
+            {% elif c.enregistree and not c.lisible %}<span class="non">illisible, à ressaisir</span>
+            {% elif c.enregistree %}<span class="oui">enregistrée{% if c.fin %} ••••{{ c.fin }}{% endif %}</span><br><span class="discret">{{ c.modifie_le | date_fr }}</span>
+            {% else %}<span class="discret">aucune</span>{% endif %}
+          </td>
+          <td><input type="password" name="{{ c.nom }}" autocomplete="new-password" spellcheck="false" aria-label="{{ c.libelle }}"></td>
+          <td>{% if c.enregistree %}<button class="bouton secondaire" type="submit" form="supprimer-cle" name="supprimer" value="{{ c.nom }}">Supprimer</button>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><button class="bouton" type="submit">Enregistrer les clés</button></p>
+  </form>
+  <form id="supprimer-cle" method="post" action="/collecte/cles"></form>
 </section>
 
 <section class="carte">
