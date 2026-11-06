@@ -63,8 +63,7 @@ create table if not exists lancements (
 """
 
 PRIORITE = {"greenhouse": 0, "lever": 0, "ashby": 0, "smartrecruiters": 0, "workable": 0, "recruitee": 0,
-            "teamtailor": 0, "breezy": 0, "workday": 0, "google_jobs": 1, "france_travail": 2, "adzuna": 2,
-            "jooble": 3, "careerjet": 3}
+            "teamtailor": 0, "breezy": 0, "workday": 0, "google_jobs": 1, "adzuna": 2, "jooble": 3}
 COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url", "date_publication",
             "description", "contrat_brut", "type_contrat", "est_data", "cle"]
 COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer", "duree_max": "integer",

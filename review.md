@@ -17,7 +17,7 @@ Niveaux :
   Welcome to the Jungle (y compris son index Algolia : CGU sections 4 et 7.1), HelloWork, APEC, L'Etudiant, JobTeaser.
   Pas de scrapers tiers (Apify, JobSpy pour ces sites, Bright Data…). Seules sources autorisées :
   les endpoints publics des ATS (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Teamtailor, Breezy, Workday…),
-  les API officielles avec clé (Adzuna, Jooble, France Travail, Careerjet, SerpApi), et la lecture des e-mails d'alerte
+  les API officielles avec clé (Adzuna, Jooble, SerpApi), et la lecture des e-mails d'alerte
   de la boîte dédiée. Toute nouvelle source doit indiquer en une ligne pourquoi elle est autorisée.
 - **R1.2 — BLOQUANT — Aucune candidature automatique.** Aucun code ne remplit ni n'envoie de formulaire de candidature,
   n'écrit à un recruteur, ne clique « postuler ». Le site prépare, l'utilisateur décide et envoie.
@@ -88,8 +88,8 @@ Niveaux :
   Les doublons sont masqués (`doublon = 1`), jamais supprimés.
 - **R4.3 — IMPORTANT — Champs minimaux.** Toute offre enregistrée a un titre non vide, une source, une URL et une zone.
   Les offres « étranger » ne sont pas enregistrées ; pour les ATS, les offres de zone « inconnue » non plus.
-- **R4.4 — IMPORTANT — Priorité des doublons.** Site carrière de l'employeur (ATS) > Google Jobs > France Travail / Adzuna
-  > Jooble / Careerjet ; à priorité égale, la description la plus longue.
+- **R4.4 — IMPORTANT — Priorité des doublons.** Site carrière de l'employeur (ATS) > Google Jobs > Adzuna
+  > Jooble ; à priorité égale, la description la plus longue.
 - **R4.5 — BLOQUANT — Règles de classement testées.** Toute modification des listes ou expressions de `nettoyage.py`
   (stage, alternance, data/IA, zones, villes) s'accompagne de cas de test positifs **et** négatifs dans
   `tests/test_collecte.py`. Exemples de pièges connus : « bi-28V » n'est pas de la BI ; « Stage - Chargé de communication »
@@ -106,7 +106,6 @@ Niveaux :
 - **R5.2 — BLOQUANT** — Workday : filtrer la France avec la facette pays (`facette_pays`), pas par ville.
 - **R5.3 — BLOQUANT** — Workday : le total n'est renvoyé que sur la première page ; le conserver pour paginer.
 - **R5.4 — IMPORTANT** — Lever : tester aussi l'instance européenne `api.eu.lever.co`.
-- **R5.5 — IMPORTANT** — Careerjet : API v4 (clé en basic auth, `user_ip` et `user_agent` obligatoires), pas l'ancien `affid`.
 - **R5.6 — IMPORTANT** — Workable renvoie souvent 429 : ne jamais bloquer la collecte en attendant (voir R3.2).
 
 ## 6. Lecture du CV

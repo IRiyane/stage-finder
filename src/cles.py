@@ -14,12 +14,9 @@ CHAMPS = {
     "ADZUNA_APP_ID": ("Adzuna : identifiant (app_id)", "https://developer.adzuna.com"),
     "ADZUNA_APP_KEY": ("Adzuna : clé (app_key)", "https://developer.adzuna.com"),
     "JOOBLE_API_KEY": ("Jooble : clé", "https://jooble.org/api/about"),
-    "FRANCE_TRAVAIL_CLIENT_ID": ("France Travail : identifiant client", "https://francetravail.io"),
-    "FRANCE_TRAVAIL_CLIENT_SECRET": ("France Travail : clé secrète", "https://francetravail.io"),
-    "CAREERJET_API_KEY": ("Careerjet : clé de l'API v4", "https://www.careerjet.fr/partners"),
-    "CAREERJET_USER_IP": ("Careerjet : ton adresse IP publique (facultatif)", None),
     "SERPAPI_API_KEY": ("SerpApi (Google Jobs) : clé", "https://serpapi.com"),
 }
+RETIREES = ["FRANCE_TRAVAIL_CLIENT_ID", "FRANCE_TRAVAIL_CLIENT_SECRET", "CAREERJET_API_KEY", "CAREERJET_USER_IP"]
 RE_VALEUR = re.compile(r"[\x21-\x7e]{1,500}")
 MEMOIRE = {}
 VUES = set()
@@ -43,6 +40,9 @@ def connexion():
     con = base.connexion()
     con.execute("create table if not exists cles (nom text primary key, chiffre text not null, fin text not null, "
                 "modifie_le text not null)")
+    if con.execute("select 1 from cles where nom in (?, ?, ?, ?) limit 1", RETIREES).fetchone():
+        with con:
+            con.execute("delete from cles where nom in (?, ?, ?, ?)", RETIREES)
     return con
 
 

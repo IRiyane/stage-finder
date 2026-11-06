@@ -37,7 +37,7 @@ domaine majoritairement data / IA.
 **Phase 1 — collecte**
 - `src/sources/ats.py` : Greenhouse, Lever (+ instance EU), Ashby, SmartRecruiters, Workable, Recruitee, Teamtailor,
   Breezy, Workday (facette pays France, pagination corrigée, détails parallélisés). Détection de l'ATS depuis une URL.
-- `src/sources/agregateurs.py` : Adzuna, Jooble, France Travail (OAuth), Careerjet v4, SerpApi Google Jobs.
+- `src/sources/agregateurs.py` : Adzuna, Jooble, SerpApi Google Jobs (France Travail et Careerjet retirés le 6 nov.).
   Écrits d'après la documentation, **jamais testés avec de vraies clés**.
 - `config/entreprises.yaml` : 119 entreprises vérifiées, dont 17 tenants Workday (Thales, Airbus, Renault, Sanofi,
   Air Liquide, Michelin…). `src/decouverte.py` sonde les noms de `config/candidats.yaml`.
@@ -49,7 +49,7 @@ domaine majoritairement data / IA.
 - 20 tests (`tests/`), tous verts, sans réseau.
 
 **5 nov. — sécurité (R2.1, R2.5)**
-- `masquer()` dans `src/collecte.py` remplace par `***` la valeur de chaque clé d'agrégateur (et `CAREERJET_USER_IP`),
+- `masquer()` dans `src/collecte.py` remplace par `***` la valeur de chaque clé d'agrégateur,
   sous forme brute et encodée, dans les messages d'erreur, avant la coupe à 160 caractères.
 - `deposer_cv` refuse un fichier de plus de 10 Mo (`TAILLE_MAX_CV`, message « Fichier trop volumineux »).
   Le corps est quand même reçu par Starlette avant la vérification (suffisant en local).
@@ -191,6 +191,18 @@ domaine majoritairement data / IA.
   `/collecte/cles`), révision de R2.2 (écoute locale), clé maîtresse en secret de l'hébergeur.
 - 52 tests (6 dans `tests/test_cles.py`).
 
+**6 nov. — Careerjet et France Travail retirés (demande de Riyane)**
+- Careerjet : API réservée aux États-Unis. France Travail : accès à l'API devenu restreint. Code, clés (`CHAMPS`),
+  réglages (`config/sources.yaml`), priorités (`base.PRIORITE`), README et review.md (R1.1, R4.4 ; R5.5 supprimée)
+  mis à jour. Agrégateurs restants : Adzuna, Jooble, Google Jobs (SerpApi).
+- Les clés enregistrées de ces sources (`cles.RETIREES`) sont effacées de la table `cles` à la connexion suivante ;
+  la suppression ne s'exécute que s'il en reste (sinon chaque lecture de clé prendrait le verrou d'écriture : point
+  IMPORTANT de la relecture). Les autres clés ne sont jamais purgées automatiquement. Les offres déjà collectées de ces sources restent en base et sortent de la liste après
+  30 jours sans être revues ; d'ici là, en doublon, elles passent derrière les autres sources (priorité par défaut 9).
+  Le conseil sur l'IP publique de Careerjet devient sans objet.
+- Conseil non retenu : les marqueurs `(?, ?, ?, ?)` de la purge sont écrits pour 4 noms ; ajouter un nom à
+  `RETIREES` impose de les adapter (sinon erreur à chaque connexion).
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -202,8 +214,8 @@ domaine majoritairement data / IA.
    R2.1, conseils restants : ajouter la forme `requote_uri` dans `masquer` (cas théorique) ; les anciens lancements
    enregistrés avant la correction ne sont pas masqués (aucune clé réelle utilisée jusqu'ici).
 3. Workable renvoie 429 depuis certains réseaux (Hugging Face) ; l'erreur est signalée sans bloquer la collecte.
-4. Format de réponse de Careerjet v4 non vérifié (lecture prudente des champs `jobs`, `title`, `company`, `locations`, `url`).
-5. France Travail apporte très peu de stages (le projet jobz en compte 0 sur ~8 000 offres tech).
+4. (Careerjet retiré le 6 nov. : point sans objet.)
+5. (France Travail retiré le 6 nov. : point sans objet.)
 6. La découverte peut rater des entreprises sur un réseau instable : la relancer. Les slugs trouvés par nom
    (Teamtailor, Recruitee) peuvent tomber sur un homonyme : vérifier en cas de doute.
 7. Les sites carrière SuccessFactors (Bouygues Telecom…), Taleo, iCIMS ne sont pas couverts.

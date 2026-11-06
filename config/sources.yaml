@@ -1,6 +1,6 @@
 # Réglages de la collecte.
 
-# Recherches envoyées aux agrégateurs (Adzuna, Jooble, France Travail, Careerjet, Google Jobs).
+# Recherches envoyées aux agrégateurs (Adzuna, Jooble, Google Jobs).
 requetes:
   - stage data
   - stage data scientist
@@ -17,8 +17,6 @@ requetes:
 pages:
   adzuna: 2
   jooble: 2
-  france_travail: 1
-  careerjet: 2
   google_jobs: 1
 
 # Google Jobs (SerpApi) : 250 recherches gratuites par mois, donc seulement les N premières requêtes.

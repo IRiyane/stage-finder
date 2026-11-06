@@ -72,7 +72,8 @@ Sources utilisées, toutes légales (aucun scraping de LinkedIn, Indeed ni Welco
 
 - **les ATS des entreprises** (`config/entreprises.yaml`) : Greenhouse, Lever, Ashby, SmartRecruiters, Workable,
   Recruitee, Teamtailor, Breezy et Workday. Sans clé, toujours actifs.
-- **les agrégateurs** : Adzuna, Jooble, France Travail, Careerjet et Google Jobs (via SerpApi).
+- **les agrégateurs** : Adzuna, Jooble et Google Jobs (via SerpApi). Careerjet (API réservée aux États-Unis) et
+  France Travail (accès devenu restreint) ont été retirés.
   Chacun s'active dès que sa clé est enregistrée dans la page **Collecte**, partie « Clés d'API » (lien pour créer
   chaque clé à côté du champ).
 

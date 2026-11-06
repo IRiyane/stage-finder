@@ -29,8 +29,13 @@ def test_valeurs_refusees():
                         ("SERPAPI_API_KEY", "clé"), ("INCONNUE", "abc")]:
         assert not cles.enregistrer(nom, valeur)
     assert cles.valeur("SERPAPI_API_KEY") is None and cles.valeur("INCONNUE") is None
-    assert cles.enregistrer("CAREERJET_USER_IP", "1.2.3.4")
-    assert [e["fin"] for e in cles.etats() if e["nom"] == "CAREERJET_USER_IP"] == [""]
+    assert cles.enregistrer("JOOBLE_API_KEY", "court-123")
+    assert [e["fin"] for e in cles.etats() if e["nom"] == "JOOBLE_API_KEY"] == [""]
+    with cles.connexion() as con:
+        con.execute("insert into cles values ('CAREERJET_API_KEY', 'x', '', 'x')")
+        con.execute("insert into cles values ('AUTRE_CLE', 'x', '', 'x')")
+    with cles.connexion() as con:
+        assert sorted(l["nom"] for l in con.execute("select nom from cles")) == ["AUTRE_CLE", "JOOBLE_API_KEY"]
 
 
 def test_page_collecte_ne_reaffiche_jamais_la_cle():

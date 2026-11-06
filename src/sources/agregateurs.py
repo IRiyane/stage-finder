@@ -37,64 +37,6 @@ def jooble(s, requete, pages=2):
     return resultats
 
 
-def jeton_france_travail(s):
-    r = s.post("https://entreprise.francetravail.fr/connexion/oauth2/access_token", params={"realm": "/partenaire"},
-               data={"grant_type": "client_credentials", "client_id": cles.valeur("FRANCE_TRAVAIL_CLIENT_ID"),
-                     "client_secret": cles.valeur("FRANCE_TRAVAIL_CLIENT_SECRET"),
-                     "scope": "api_offresdemploiv2 o2dsoffre"}, timeout=30)
-    r.raise_for_status()
-    return r.json()["access_token"]
-
-
-def france_travail(s, requete, pages=2):
-    entetes = {"Authorization": f"Bearer {jeton_france_travail(s)}"}
-    resultats = []
-    for page in range(pages):
-        r = s.get("https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search", headers=entetes,
-                  params={"motsCles": requete, "range": f"{page * 150}-{page * 150 + 149}"}, timeout=30)
-        if r.status_code == 204:
-            break
-        r.raise_for_status()
-        lot = r.json().get("resultats", [])
-        for j in lot:
-            url = (j.get("origineOffre") or {}).get("urlOrigine") or \
-                f"https://candidat.francetravail.fr/offres/recherche/detail/{j.get('id')}"
-            resultats.append(offre("france_travail", (j.get("entreprise") or {}).get("nom"), j.get("intitule"), url,
-                                   (j.get("lieuTravail") or {}).get("libelle"), "France", j.get("dateCreation"),
-                                   j.get("description"), f"{j.get('typeContratLibelle', '')} {j.get('natureContrat', '')}"))
-        if len(lot) < 150:
-            break
-    return resultats
-
-
-def ip_publique(s):
-    if cles.valeur("CAREERJET_USER_IP"):
-        return cles.valeur("CAREERJET_USER_IP")
-    try:
-        return s.get("https://api.ipify.org", timeout=10).text.strip()
-    except Exception:
-        return "127.0.0.1"
-
-
-def careerjet(s, requete, pages=2):
-    ip = ip_publique(s)
-    resultats = []
-    for page in range(1, pages + 1):
-        r = s.get("https://search.api.careerjet.net/v4/query", auth=(cles.valeur("CAREERJET_API_KEY"), ""), params={
-            "locale_code": "fr_FR", "keywords": requete, "location": "France", "page": page, "page_size": 50,
-            "user_ip": ip, "user_agent": s.headers["User-Agent"],
-        }, timeout=30)
-        r.raise_for_status()
-        lot = r.json().get("jobs", [])
-        for j in lot:
-            resultats.append(offre("careerjet", j.get("company"), j.get("title"), j.get("url"),
-                                   j.get("locations") or j.get("location"), None, j.get("date"),
-                                   j.get("description"), j.get("contract_type") or ""))
-        if len(lot) < 50:
-            break
-    return resultats
-
-
 def serpapi(s, requete, pages=1):
     resultats, jeton = [], None
     for _ in range(pages):
@@ -121,8 +63,6 @@ def serpapi(s, requete, pages=1):
 AGREGATEURS = {
     "adzuna": (adzuna, ["ADZUNA_APP_ID", "ADZUNA_APP_KEY"]),
     "jooble": (jooble, ["JOOBLE_API_KEY"]),
-    "france_travail": (france_travail, ["FRANCE_TRAVAIL_CLIENT_ID", "FRANCE_TRAVAIL_CLIENT_SECRET"]),
-    "careerjet": (careerjet, ["CAREERJET_API_KEY"]),
     "google_jobs": (serpapi, ["SERPAPI_API_KEY"]),
 }
 
