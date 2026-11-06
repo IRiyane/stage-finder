@@ -71,11 +71,18 @@ COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer
 COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
 DUREES = [4, 5, 6]
 STATUTS = ["suivie", "postulée", "masquée"]
+RANG_SUIVI = {"postulée": 0, "suivie": 1, "masquée": 2}
+MEME_GROUPE = ("o2.cle = offres.cle and (o2.type_contrat like 'stage%') = (offres.type_contrat like 'stage%')")
+VUE_GROUPE = f"(select max(o2.derniere_vue) from offres o2 where {MEME_GROUPE})"
+VUE_SOURCE = f"(select max(o2.derniere_vue) from offres o2 where {MEME_GROUPE} and o2.source = offres.source)"
+SELECT_GROUPE = ("select offres.id, source, cle, type_contrat, derniere_vue, "
+                 "length(coalesce(description, '')) as taille, "
+                 "suivi.statut, suivi.repechee from offres left join suivi on suivi.offre_id = offres.id")
 ANCIENS_STATUTS = {"à postuler": "suivie", "relancée": "postulée", "entretien": "postulée",
                    "refusée": "postulée", "acceptée": "postulée", "abandonnée": None}
 ATS = [source for source, rang in PRIORITE.items() if rang == 0]
 PEUT_ETRE_FERMEE = (
-    f"(source in ({', '.join('?' * len(ATS))}) and derniere_vue < ? and exists (select 1 from offres autre "
+    f"(source in ({', '.join('?' * len(ATS))}) and {VUE_SOURCE} < ? and exists (select 1 from offres autre "
     "where autre.source = offres.source and autre.entreprise is offres.entreprise and autre.derniere_vue >= ?)) "
     "as peut_etre_fermee"
 )
@@ -161,23 +168,41 @@ def enregistrer_offres(offres):
                 con.execute(f"update offres set {', '.join(f'{c} = ?' for c in COLONNES[1:])}, derniere_vue = ? "
                             "where id = ?", valeurs[1:] + [instant, o["id"]])
             else:
-                nouvelles += 1
+                deja_vue = con.execute(
+                    "select min(premiere_vue) from offres where cle = ? and (type_contrat like 'stage%') = ? and "
+                    "(derniere_vue >= datetime('now', 'localtime', '-30 days') or id in "
+                    "(select offre_id from suivi where statut is not null))",
+                    (o.get("cle"), (o.get("type_contrat") or "").startswith("stage"))).fetchone()[0]
+                nouvelles += not deja_vue
                 con.execute(f"insert into offres ({', '.join(COLONNES)}, premiere_vue, derniere_vue) "
-                            f"values ({', '.join('?' * len(COLONNES))}, ?, ?)", valeurs + [instant, instant])
+                            f"values ({', '.join('?' * len(COLONNES))}, ?, ?)",
+                            valeurs + [deja_vue or instant, instant])
+                if deja_vue:
+                    regrouper_offre(con, o["id"])
     return nouvelles
+
+
+def regrouper(con, lignes):
+    groupes = {}
+    for l in lignes:
+        groupes.setdefault((l["cle"], (l["type_contrat"] or "").startswith("stage")), []).append(l)
+    for membres in groupes.values():
+        membres.sort(key=lambda l: l["taille"], reverse=True)
+        membres.sort(key=lambda l: l["derniere_vue"][:10], reverse=True)
+        membres.sort(key=lambda l: (RANG_SUIVI.get(l["statut"], 3 if l["repechee"] else 4),
+                                    PRIORITE.get(l["source"], 9)))
+        con.executemany("update offres set doublon = ? where id = ?",
+                        [(int(rang > 0), m["id"]) for rang, m in enumerate(membres)])
 
 
 def marquer_doublons():
     with connexion() as con:
-        lignes = con.execute("select id, source, cle, length(coalesce(description, '')) as taille from offres").fetchall()
-        groupes = {}
-        for l in lignes:
-            groupes.setdefault(l["cle"], []).append(l)
-        con.execute("update offres set doublon = 0")
-        for membres in groupes.values():
-            if len(membres) > 1:
-                membres.sort(key=lambda l: (PRIORITE.get(l["source"], 9), -l["taille"]))
-                con.executemany("update offres set doublon = 1 where id = ?", [(m["id"],) for m in membres[1:]])
+        regrouper(con, con.execute(SELECT_GROUPE).fetchall())
+
+
+def regrouper_offre(con, offre_id):
+    regrouper(con, con.execute(SELECT_GROUPE + " where cle = (select cle from offres where id = ?)",
+                               (offre_id,)).fetchall())
 
 
 def textes_offres():
@@ -232,7 +257,7 @@ TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 
 def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
                     page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None):
-    conditions, valeurs = ["doublon = 0", "derniere_vue >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
+    conditions, valeurs = ["doublon = 0", f"{VUE_GROUPE} >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
     if not ecartees and statut not in STATUTS:
         conditions.append("(exclusion is null or coalesce(suivi.repechee, 0) = 1)")
     if statut in STATUTS:
@@ -295,6 +320,7 @@ def enregistrer_suivi(offre_id, statut, date_candidature, repechee):
             "date_candidature = excluded.date_candidature, repechee = excluded.repechee, "
             "modifie_le = excluded.modifie_le",
             (offre_id, statut, date_candidature, int(repechee), maintenant()))
+        regrouper_offre(con, offre_id)
 
 
 def basculer_suivie(offre_id):
@@ -304,6 +330,7 @@ def basculer_suivie(offre_id):
             "do update set statut = case when statut is null then 'suivie' when statut = 'suivie' then null "
             "else statut end, modifie_le = excluded.modifie_le",
             (offre_id, maintenant()))
+        regrouper_offre(con, offre_id)
 
 
 def basculer_postulee(offre_id, jour):
@@ -315,6 +342,7 @@ def basculer_postulee(offre_id, jour):
             "date_candidature = case when statut = 'postulée' then null "
             "else coalesce(date_candidature, excluded.date_candidature) end, modifie_le = excluded.modifie_le",
             (offre_id, jour, maintenant()))
+        regrouper_offre(con, offre_id)
 
 
 def basculer_masquee(offre_id):
@@ -324,6 +352,7 @@ def basculer_masquee(offre_id):
             "do update set statut = case when statut = 'masquée' then null else 'masquée' end, "
             "date_candidature = null, modifie_le = excluded.modifie_le",
             (offre_id, maintenant()))
+        regrouper_offre(con, offre_id)
 
 
 def candidatures():
@@ -331,6 +360,7 @@ def candidatures():
         return [dict(l) for l in con.execute(
             "select suivi.*, offres.titre, offres.entreprise, offres.url, offres.zone, offres.score "
             "from suivi join offres on offres.id = suivi.offre_id where suivi.statut in ('suivie', 'postulée') "
+            "and offres.doublon = 0 "
             "order by suivi.modifie_le desc")]
 
 

@@ -203,6 +203,41 @@ domaine majoritairement data / IA.
 - Conseil non retenu : les marqueurs `(?, ?, ?, ?)` de la purge sont écrits pour 4 noms ; ajouter un nom à
   `RETIREES` impose de les adapter (sinon erreur à chaque connexion).
 
+**6 nov. — suivi et doublons entre collectes (vérification demandée par Riyane)**
+- Même offre recollectée sur la même source : même `id` (source, URL, titre, entreprise), donc ligne mise à jour,
+  `premiere_vue` et suivi conservés. C'était déjà correct ; désormais testé pour suivie, postulée et masquée.
+- Défaut corrigé : la même offre revue par une autre source (ou avec une autre URL) recevait un nouvel `id`. Le
+  dédoublonnage pouvait alors garder la nouvelle version (ATS prioritaire, description plus longue) : l'offre
+  masquée ou postulée réapparaissait dans la liste, marquée NOUVEAU, et son statut restait sur la version cachée.
+  - `marquer_doublons()` garde en priorité la version suivie : postulée, puis suivie, puis masquée, puis repêchée,
+    puis l'ordre habituel (`RANG_SUIVI`, puis `PRIORITE`, puis jour de dernière vue, puis longueur de description).
+  - `enregistrer_offres()` : une nouvelle ligne dont la `cle` (entreprise + titre) existe déjà reprend la
+    `premiere_vue` la plus ancienne et ne compte pas comme nouvelle (filtre « Nouvelles », badge NOUVEAU, compteur
+    du lancement). Deux sources qui apportent la même offre dans une même collecte comptent pour une nouvelle.
+  - `candidatures()` ne montre que les versions non doublons (pas deux lignes pour la même offre).
+- Corrections après relecture (3 points IMPORTANTS) :
+  - chaque clic (Suivre, Postuler, Masquer, formulaire de suivi) recalcule tout de suite le groupe de l'offre
+    (`regrouper_offre`) : un clic sur une version devenue doublon depuis l'affichage de la liste n'est plus perdu ;
+  - groupe = même `cle` et même type (stage ou non) : un CDI et un stage de même titre ne se confondent plus ;
+  - à suivi et source égaux, la version vue le plus récemment (au jour près) est gardée, puis la description la plus
+    longue : dans une même collecte, R4.4 s'applique ;
+  - une version d'une offre déjà vue est rattachée à son groupe dès son insertion (`regrouper_offre`) : pas de
+    double affichage pendant une collecte ;
+  - la fenêtre de 30 jours de la page Offres et le badge « peut-être fermée » regardent la dernière vue du groupe
+    (`VUE_GROUPE`, et pour le badge `VUE_SOURCE` : même groupe et même source) : une offre suivie dont l'URL a changé
+    reste visible et n'est pas marquée fermée ;
+  - « déjà vue » ne compte que les versions vues ces 30 jours ou suivies : une offre republiée longtemps après
+    redevient nouvelle.
+- Conseils non retenus : si deux versions d'une même offre ont chacune un suivi, celui de la version cachée reste en
+  base ; une version ATS plus vue depuis plus de 30 jours reste préférée à une version d'agrégateur encore vue
+  (lien mort et badge « peut-être fermée ») ; `competences_demandees()` garde la fenêtre de 30 jours par ligne.
+  Dernière relecture (OK) : `test_meme_collecte_meme_source_garde_la_description_la_plus_longue` peut échouer
+  s'il tourne entre 00:00 et 00:01 (fixer la vue à `date('now','localtime') || 'T00:00:00'`) ; une collecte à cheval
+  sur minuit peut garder la description la plus courte ; R4.4 de review.md ne mentionne ni le suivi ni le jour ;
+  `regrouper_offre` à chaque insertion est quadratique sur un très gros groupe (1 000 offres de même clé : 7 s) ;
+  comparaison `derniere_vue` (« T ») avec `datetime(...)` (espace) : quelques heures d'écart le jour limite.
+- `tests/test_doublons_suivi.py` (18 tests). 70 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base

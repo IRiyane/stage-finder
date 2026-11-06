@@ -181,7 +181,7 @@ def test_enregistrement_doublons_et_recherche(base_temporaire):
         enrichir({"source": "greenhouse", "entreprise": "X", "titre": "Stage Communication", "url": "u3",
                   "lieu": "Lyon", "pays": None}),
     ]
-    assert base.enregistrer_offres(offres) == 3
+    assert base.enregistrer_offres(offres) == 2
     assert base.enregistrer_offres(offres[:1]) == 0
     base.marquer_doublons()
     total, liste = base.chercher_offres()
