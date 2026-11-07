@@ -256,7 +256,7 @@ TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 
 
 def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
-                    page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None):
+                    page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None, entreprise=""):
     conditions, valeurs = ["doublon = 0", f"{VUE_GROUPE} >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
     if not ecartees and statut not in STATUTS:
         conditions.append("(exclusion is null or coalesce(suivi.repechee, 0) = 1)")
@@ -265,6 +265,9 @@ def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, t
         valeurs.append(statut)
     else:
         conditions.append("coalesce(suivi.statut, '') not in ('postulée', 'masquée')")
+    if entreprise:
+        conditions.append("lower(trim(entreprise)) = lower(?)")
+        valeurs.append(entreprise)
     if duree in DUREES:
         conditions.append("(duree_min is null or (duree_min <= ? and duree_max >= ?))")
         valeurs += [duree, duree]

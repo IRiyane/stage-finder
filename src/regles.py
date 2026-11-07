@@ -7,6 +7,7 @@ import yaml
 
 from src import base
 from src.lecture_cv import MOIS, RE_MOIS, charger_referentiel
+from src.nettoyage import type_contrat
 
 RACINE = Path(__file__).resolve().parent.parent
 
@@ -185,7 +186,23 @@ def avertissements(offre, criteres, tolerance=1):
     return liste
 
 
+def reclasser_contrats():
+    with base.connexion() as con:
+        lignes = con.execute("select id, titre, contrat_brut, description, type_contrat from offres "
+                             "where type_contrat like 'stage%'").fetchall()
+        changements = []
+        for l in lignes:
+            nouveau = type_contrat(l["titre"], l["contrat_brut"] or "", l["description"] or "")
+            if nouveau != l["type_contrat"]:
+                changements.append((nouveau, l["id"]))
+        con.executemany("update offres set type_contrat = ? where id = ?", changements)
+    if changements:
+        base.marquer_doublons()
+    return len(changements)
+
+
 def reanalyser():
+    reclasser_contrats()
     index, esn = index_competences(), noms_esn()
     analyses = []
     for o in base.textes_offres():

@@ -15,7 +15,7 @@ def detailler(offres, fonction):
 
 
 def offre(source, entreprise, titre, url, lieu="", pays=None, date=None, description="", contrat=""):
-    return {"source": source, "entreprise": entreprise, "titre": (titre or "").strip(), "url": url, "lieu": lieu or "",
+    return {"source": source, "entreprise": (entreprise or "").strip() or None, "titre": (titre or "").strip(), "url": url, "lieu": lieu or "",
             "pays": pays, "date_publication": date, "description": description or "", "contrat_brut": contrat or ""}
 
 

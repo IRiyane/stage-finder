@@ -5,6 +5,7 @@
 
 <form class="carte filtres" method="get" action="/offres">
   <input type="hidden" name="f" value="1">
+  {% if filtres.entreprise %}<input type="hidden" name="entreprise" value="{{ filtres.entreprise }}">{% endif %}
   <input type="text" name="q" value="{{ filtres.q }}" placeholder="Rechercher (titre, entreprise, description)">
   <select name="zone">
     <option value="">Toute zone</option>
@@ -38,6 +39,10 @@
 </form>
 
 <p class="discret">Bac+4 : les stages de fin d'études et ceux réservés aux M2 sont masqués. Durée : les offres qui ne précisent pas leur durée restent affichées.</p>
+{% if filtres.entreprise %}
+<p class="filtre-actif">Entreprise : <strong>{{ filtres.entreprise }}</strong>
+  <a class="bouton secondaire" href="{{ sans_entreprise }}">✕ Toutes les entreprises</a></p>
+{% endif %}
 <p class="discret"><strong>{{ total }}</strong> offres affichées · base : {{ stats.total }} offres, {{ stats.stages }} stages, {{ stats.stages_data }} stages data/IA</p>
 
 {% if not offres %}
@@ -60,7 +65,7 @@
       </span>
     </div>
     <div class="offre-infos">
-      <strong>{{ o.entreprise or "Entreprise non précisée" }}</strong>
+      {% if o.entreprise %}<a class="lien-entreprise" href="{{ lien_entreprise }}{{ o.entreprise | urlencode }}" title="Voir uniquement les offres de {{ o.entreprise }}">{{ o.entreprise }}</a>{% else %}<strong>Entreprise non précisée</strong>{% endif %}
       · {{ o.lieu[:60] if o.lieu else "lieu non précisé" }}
       · <span class="badge zone-{{ 'idf' if o.zone == 'Île-de-France' else 'fr' if o.zone == 'France' else 'autre' }}">{{ o.zone }}</span>
       {% if o.type_contrat == "stage ?" %}<span class="badge attention">stage à confirmer</span>{% endif %}

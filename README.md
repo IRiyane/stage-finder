@@ -31,7 +31,7 @@ Le serveur est lancé avec `--reload` :
 | Page d'accueil | `web/templates/accueil.html` + fonction `accueil` dans `src/app.py` |
 | Page Mon CV | `web/templates/cv.html` + fonctions `page_cv` et `deposer_cv` |
 | Page de validation du profil | `web/templates/validation.html` + fonctions `page_validation` et `valider` |
-| Page Offres (liste, filtres, tri) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
+| Page Offres (liste, filtres, tri, clic sur une entreprise) | `web/templates/offres.html` + fonction `page_offres` ; requête SQL : `chercher_offres` dans `src/base.py` |
 | Fiche d'une offre | `web/templates/offre.html` + fonction `page_offre` |
 | Suivi d'une offre (suivie / postulée, date de candidature, repêchage) | formulaire « Mon suivi » dans `web/templates/offre.html` + fonction `suivre_offre` ; boutons Suivre / Postulée / Masquer : `web/templates/bouton_suivre.html` + fonctions `basculer_suivi`, `postuler` et `masquer` ; liste des statuts : `STATUTS` dans `src/base.py` |
 | Bouton « Suivre » (liste et fiche) | `web/templates/bouton_suivre.html` + fonction `basculer_suivi` |

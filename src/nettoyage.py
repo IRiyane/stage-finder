@@ -45,6 +45,10 @@ PAYS_FRANCE = {"fr", "fra", "france"}
 
 RE_STAGE = re.compile(r"\bstages?\b|stagiaire|\binterns?\b|internship|\btrainee\b|praktikum|\bpfe\b|fin d.etudes")
 RE_ALTERNANCE = re.compile(r"alternan|apprenti|apprentissage|work.study|contrat pro")
+RE_PAS_STAGE = re.compile(r"\b(cdi|cdd|freelance|free lance|interim|independant|permanent|senior|lead(?! generation)|"
+                          r"confirmee?|head of|principal|directeur|directrice|director)\b")
+RE_DEBUTANT = re.compile(r"\b(assistant|assistante|junior)\b")
+RE_HORS_STAGE = re.compile(r"hors[- ]stages?")
 RE_DATA = re.compile(
     r"\bdata\b|donnees|machine learning|\bml\b|deep learning|\bia\b|\bai\b|intelligence artificielle|"
     r"artificial intelligence|\bllms?\b|\bnlp\b|genai|\bgen ai\b|generati|computer vision|vision par ordinateur|"
@@ -90,7 +94,10 @@ def type_contrat(titre, contrat_brut="", description=""):
         return "alternance"
     if RE_STAGE.search(tete):
         return "stage"
-    if RE_STAGE.search(normaliser(description[:600])) and not RE_ALTERNANCE.search(normaliser(description[:600])):
+    if RE_PAS_STAGE.search(tete) and not RE_DEBUTANT.search(tete):
+        return "autre"
+    debut = RE_HORS_STAGE.sub("", normaliser(description[:600]))
+    if RE_STAGE.search(debut) and not RE_ALTERNANCE.search(debut):
         return "stage ?"
     return "autre"
 

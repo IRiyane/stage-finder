@@ -164,21 +164,24 @@ def api_collecte():
 @app.get("/offres")
 def page_offres(request: Request, q: str = "", zone: str = "", stage: str = "", data: str = "",
                 nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", niveau: str = "",
-                duree: str = "", statut: str = ""):
+                duree: str = "", statut: str = "", entreprise: str = ""):
     tri = tri or ("pertinence" if base.profil_actuel() else "recent")
+    entreprise = entreprise.strip()
     filtres = {"q": q, "zone": zone, "tri": tri,
                "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
                "niveau": "bac45" if niveau == "bac45" else "bac4",
-               "duree": {str(d): d for d in base.DUREES}.get(duree), "statut": statut}
+               "duree": {str(d): d for d in base.DUREES}.get(duree), "statut": statut, "entreprise": entreprise}
     total, offres = base.chercher_offres(q, zone, filtres["stage"], filtres["data"], filtres["nouvelles"],
                                          tri, max(page, 1), ecartees=filtres["niveau"] == "bac45",
-                                         statut=statut, duree=filtres["duree"])
+                                         statut=statut, duree=filtres["duree"], entreprise=entreprise)
+    autres = [(k, v) for k, v in request.query_params.multi_items() if k not in ("page", "entreprise")]
     return pages.TemplateResponse(request, "offres.html", {
         "offres": completer(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
         "stats": base.statistiques(), "statuts": base.STATUTS, "durees": base.DUREES,
         "retour": request.url.path + ("?" + request.url.query if request.url.query else ""), "base_url": "/offres?" + urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
-        "debut_dernier": base.debut_dernier_lancement(),
+        "debut_dernier": base.debut_dernier_lancement(), "sans_entreprise": "/offres?" + urlencode(autres),
+        "lien_entreprise": "/offres?" + (urlencode(autres) + "&" if autres else "") + "entreprise=",
     })
 
 

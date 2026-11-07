@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from src import base, regles
 from src.nettoyage import enrichir
+from src.sources.ats import offre
 
 
 @pytest.fixture
@@ -171,3 +172,25 @@ def test_bouton_masquer(client):
 def test_formulaire_suivi_propose_postulee(client):
     fiche = client.get(f"/offres/{identifiant('u1')}").text
     assert '<option value="postulée" selected>' in fiche and '<option value="suivie" >' in fiche
+
+
+def test_filtre_par_entreprise(client):
+    base.enregistrer_offres([enrichir({"source": "lever", "entreprise": "Gamma & Fils", "titre": "Stage Data Engineer",
+                                       "url": "u5", "lieu": "Paris", "pays": "France", "description": "Python. Bac+4."})])
+    regles.reanalyser()
+    page = client.get("/offres?f=1&stage=1&data=1&zone=France&tri=titre").text
+    assert 'href="/offres?f=1&amp;stage=1&amp;data=1&amp;zone=France&amp;tri=titre&amp;entreprise=Alpha"' in page
+    assert "entreprise=Gamma%20%26%20Fils" in page
+    filtree = client.get("/offres?f=1&stage=1&data=1&zone=France&tri=titre&entreprise=alpha").text
+    assert "Stage Data Analyst" in filtree and "Gamma" not in filtree
+    assert '<input type="hidden" name="entreprise" value="alpha">' in filtree
+    assert 'href="/offres?f=1&amp;stage=1&amp;data=1&amp;zone=France&amp;tri=titre">' in filtree
+    assert [o["url"] for o in base.chercher_offres(entreprise="Gamma & Fils")[1]] == ["u5"]
+    assert client.get("/offres?entreprise=" + "x" * 500).status_code == 200
+    with base.connexion() as con:
+        con.execute("update offres set entreprise = 'Delta  ' where url = 'u5'")
+    page = client.get("/offres").text
+    assert 'href="/offres?entreprise=Delta%20%20"' in page
+    assert "Stage Data Engineer" in client.get("/offres?entreprise=Delta%20%20").text
+    assert offre("x", "  Epsilon ", "Stage", "u")["entreprise"] == "Epsilon"
+    assert offre("x", "  ", "Stage", "u")["entreprise"] is None

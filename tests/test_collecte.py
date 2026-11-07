@@ -233,3 +233,32 @@ def test_jooble_sans_nouvelle_tentative(monkeypatch):
     collecte.executer(("jooble", "stage data", lambda s: []))
     collecte.executer(("lever", "Alpha", lambda s: []))
     assert essais == {0: 0, 1: 3}
+
+
+def test_cdi_ou_poste_senior_pas_pris_pour_un_stage():
+    hors_stage = "Profil : au moins 5 ans (hors stage) en data engineering."
+    assert type_contrat("Lead Data & AI Engineer (H/F) - CDI (IT)", "", hors_stage) == "autre"
+    assert type_contrat("Data Engineer Senior", "", "Stage de fin d'études possible.") == "autre"
+    assert type_contrat("Data Engineer", "CDD", "Ouvert aux stagiaires.") == "autre"
+    assert type_contrat("Data Engineer", "", hors_stage) == "autre"
+    assert type_contrat("Data Engineer", "", "Stage de 6 mois à Paris.") == "stage ?"
+    assert type_contrat("Stage - Data Engineer confirmé") == "stage"
+    assert type_contrat("Data Analyst Intern - Lead generation") == "stage"
+    six_mois = "Stage de 6 mois."
+    for titre in ["Assistant Product Manager Data (H/F)", "Assistant Chef de projet / Project Manager Data",
+                  "Data Analyst - Lead Generation", "Junior Data Expert", "Junior Lead Data Analyst"]:
+        assert type_contrat(titre, "", six_mois) == "stage ?", titre
+    assert type_contrat("Data Engineer", "", "Profil : 3 ans d'expérience hors-stage.") == "autre"
+    assert type_contrat("Consultant Data", "permanent", six_mois) == "autre"
+
+
+def test_reclassement_des_offres_deja_en_base(base_temporaire):
+    from src import regles
+    base.enregistrer_offres([enrichir({"source": "jooble", "entreprise": "Mindquest", "titre": "Lead Data Engineer",
+                                       "url": "u1", "lieu": "Lyon", "pays": "France",
+                                       "description": "Stage de 6 mois."})])
+    with base.connexion() as con:
+        con.execute("update offres set type_contrat = 'stage ?'")
+    regles.reanalyser()
+    assert base.lire_offre(base.chercher_offres(stage=False)[1][0]["id"])["type_contrat"] == "autre"
+    assert base.chercher_offres()[0] == 0

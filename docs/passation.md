@@ -263,6 +263,40 @@ domaine majoritairement data / IA.
   jooble.org/api/about (clé États-Unis) au lieu de fr.jooble.org/api/about.
 - 72 tests.
 
+**7 nov. — filtre par entreprise (demande de Riyane)**
+- Page Offres : le nom de l'entreprise est un lien vers la même liste filtrée sur cette entreprise
+  (`entreprise=` dans l'URL, comparaison sans tenir compte des majuscules ASCII). Tous les autres filtres et le tri
+  sont conservés ; le filtre reste actif quand on change les autres (champ caché du formulaire) ; bandeau
+  « Entreprise : … ✕ Toutes les entreprises » pour l'enlever.
+- Après relecture (1 point IMPORTANT) : comparaison sur `lower(trim(entreprise))` (un nom avec un espace final
+  donnait une liste vide) et noms d'entreprise nettoyés à la collecte dans `ats.offre()`. Conséquence : une offre
+  dont le nom avait un espace change d'`id` à la collecte suivante ; le dédoublonnage par `cle` garde son suivi.
+  Lien construit côté Python (`lien_entreprise`, plus de `/offres?&`), lien souligné en pointillés.
+
+**7 nov. — CDI pris pour un stage (signalé par Riyane : « Lead Data & AI Engineer (H/F) - CDI », Jooble)**
+- Cause : `type_contrat()` ne regardait pas le titre pour exclure ; la description contenait « 5 ans (hors stage) »,
+  d'où « stage à confirmer ».
+- Correction (`src/nettoyage.py`) : si le titre ou le contrat ne parle pas de stage mais contient CDI, CDD, freelance,
+  intérim, indépendant, permanent, senior, lead (sauf « lead generation »), confirmé(e), head of, principal,
+  directeur/directrice ou director, et pas « assistant(e) » ni « junior » → « autre ». « hors stage(s) » (avec
+  espace ou tiret) est retiré de la description avant la recherche de « stage ». « manager » et « expert » ont été
+  retirés après relecture : ils faisaient perdre des stages (« Assistant Product Manager Data », « Junior Data Expert »).
+- Conseils non retenus : « stages exclus », « en dehors des stages », « premier stage » restent des indices de stage ;
+  `trim()` SQLite n'enlève que les espaces (un nom finissant par une tabulation ou une espace insécable ne serait pas
+  retrouvé par le filtre entreprise) ; une offre suivie puis reclassée « autre » reste dans Candidatures mais sort de
+  « Offres suivies » tant que « Stages seulement » est coché ; pas de test pour le changement d'`id` d'une offre suivie
+  dont le nom d'entreprise avait un espace (vérifié à la main : suivi conservé).
+- Dernière relecture (OK, 33 titres de stage réalistes testés, aucun perdu). Conseils non retenus : « Lead-generation »
+  ou « Lead Gen » avec tiret ou abréviation passent en « autre » (`lead(?![ -]gen)`) ; « assistant »/« junior »
+  annulent aussi CDI/CDD explicites (séparer mots de contrat et mots d'ancienneté) ; CDI encore « stage à
+  confirmer » : Sr., Staff, Chief, VP, expérimenté, « durée indéterminée », Team Leader, Data Manager ;
+  `reclasser_contrats()` ne fait que retirer des stages (une offre mal classée « autre » ne revient qu'à la collecte
+  suivante où sa source la renvoie).
+- `regles.reclasser_contrats()` (appelée par `reanalyser()`, donc à chaque collecte et par `python -m src.regles`)
+  recalcule le type des offres « stage » et « stage ? » déjà en base, puis relance le dédoublonnage s'il y a eu
+  un changement.
+- 75 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
