@@ -50,7 +50,7 @@ RE_PAS_STAGE = re.compile(r"\b(cdi|cdd|freelance|free lance|interim|independant|
 RE_DEBUTANT = re.compile(r"\b(assistant|assistante|junior)\b")
 RE_HORS_STAGE = re.compile(r"hors[- ]stages?")
 RE_DATA = re.compile(
-    r"\bdata\b|donnees|machine learning|\bml\b|deep learning|\bia\b|\bai\b|intelligence artificielle|"
+    r"\bdata\b|donnees|machine learning|\bml\b|deep learning|\bia\b|(?<!j')\bai\b|intelligence artificielle|"
     r"artificial intelligence|\bllms?\b|\bnlp\b|genai|\bgen ai\b|generati|computer vision|vision par ordinateur|"
     r"mlops|scien(ce|tist)|analytics|statisti|big data|business intelligence|(?<![-\w])bi(?![-\w])|algorithm|"
     r"recherche operationnelle|operations research|reinforcement|neural|neurones|traitement du signal|"

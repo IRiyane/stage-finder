@@ -61,7 +61,7 @@
           {% include "bouton_suivre.html" %}
         </form>
         {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
-        {% if o.score is not none %}<span class="badge score" title="similarité {{ o.detail_score.similarite }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}">{{ o.score }} / 100</span>{% endif %}
+        {% if o.score is not none %}<span class="badge score" title="contenu IA / data {{ o.detail_score.domaine | default('?') }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}{% if o.detail_score.courte %} · description courte{% endif %}">{{ o.score }} / 100</span>{% endif %}
       </span>
     </div>
     <div class="offre-infos">

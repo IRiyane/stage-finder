@@ -262,3 +262,10 @@ def test_reclassement_des_offres_deja_en_base(base_temporaire):
     regles.reanalyser()
     assert base.lire_offre(base.chercher_offres(stage=False)[1][0]["id"])["type_contrat"] == "autre"
     assert base.chercher_offres()[0] == 0
+
+
+def test_est_data_ai_seul_mais_pas_j_ai():
+    for titre in ["Stage AI Engineer", "Stage Applied AI", "Stage (AI)", "Stage Data/AI", "Stage de l'AI"]:
+        assert est_data(titre), titre
+    for titre in ["Stage, j'ai envie", "Stage J’ai envie", "Stage Communication, j'ai besoin d'aide"]:
+        assert not est_data(titre), titre

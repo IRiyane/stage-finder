@@ -58,9 +58,10 @@
   <h2>Correspondance avec ton profil</h2>
   {% if offre.score is not none %}
   <p><strong>{{ offre.score }} / 100</strong> :
-    similarité avec ton CV {{ offre.detail_score.similarite }},
-    compétences {{ offre.detail_score.competences }},
-    titre data / IA {{ offre.detail_score.titre }}.</p>
+    contenu IA / data de l'offre {{ offre.detail_score.domaine | default("?") }},
+    tes compétences demandées {{ offre.detail_score.competences }},
+    titre IA / data {{ offre.detail_score.titre }}.</p>
+  {% if offre.detail_score.courte %}<p class="discret">Description courte (extrait fourni par la source) : peu de compétences citées, donc un score souvent plus bas.</p>{% endif %}
   {% else %}
   <p class="discret">Pas de score : valide ton profil, ou relance une collecte.</p>
   {% endif %}

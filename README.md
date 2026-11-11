@@ -65,6 +65,19 @@ date de début, compétences demandées, ESN), puis le score de chacune est reca
 Après une modification des règles ou des réglages, pour tout recalculer sans recollecter :
 `.venv\Scripts\python -m src.regles`.
 
+### Comment le score est calculé
+
+Le score sur 100 additionne trois notes, détaillées au survol du score et sur la fiche de l'offre :
+
+- **contenu IA / data (45)** : les compétences d'IA (machine learning, deep learning, NLP, LLM, PyTorch…) et de data
+  (statistiques, Spark, ETL…) que l'offre cite. Une offre de physique ou de finance qui ne cite que Python a 0 ici ;
+- **tes compétences (30)** : celles de ton profil validé que l'offre demande ;
+- **titre (25)** : titre clairement IA / data (« Data Scientist », « Machine Learning »…), un peu, ou pas du tout.
+
+Les listes de compétences qui comptent, les seuils et la répartition des points sont dans `config/tri.yaml`.
+Une offre dont la source ne donne qu'un extrait est signalée « description courte » : elle cite peu de compétences,
+donc son score est souvent plus bas que celui de l'offre complète.
+
 Une offre d'ATS marquée « peut-être fermée » n'a pas été revue lors de la dernière collecte alors que d'autres offres
 de la même entreprise l'ont été.
 
@@ -146,7 +159,7 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 
 - [x] Phase 0 : installation, serveur, lecture du CV, validation du profil
 - [x] Phase 1 : collecte des offres (ATS, agrégateurs), page Offres avec recherche, filtres et tri
-- [ ] Phase 1 bis : lecture des alertes e-mail (boîte dédiée, identifiants chiffrés comme les clés d'API)
+- [x] Phase 1 bis : lecture des alertes e-mail, abandonnée (décision du 11 nov.)
 - [x] Phase 2 : offres écartées et avertissements (bac+4, dates, durée), score sur ton profil, compétences manquantes,
   ESN, offres peut-être fermées
 - [x] Phase 3 : suivi des candidatures, repêchage d'une offre écartée, tableau de bord (suivie / postulée),

@@ -26,25 +26,66 @@ def test_esn():
 
 
 def profil_exemple():
-    return {"competences": ["Python", "SQL", "Machine learning"],
-            "cv": {"accroche": "Stage en data science et machine learning.", "projets": [
-                {"titre": "Projet de prévision", "sous_titre": None, "puces": ["Modèle de régression en Python"]}]}}
+    return {"competences": ["Python", "SQL", "Machine learning", "Deep learning", "PyTorch", "Traitement du signal"]}
+
+
+def offre_notee(identifiant, titre, description):
+    analyse = regles.analyser(titre, description, regles.index_competences())
+    return {"id": identifiant, "titre": titre, "description": description + " ." * 300,
+            "competences": json.dumps(analyse["competences"], ensure_ascii=False)}
 
 
 def test_calcul_du_score():
     offres = [
-        {"id": "a", "titre": "Stage Data Scientist", "description": "Python, SQL, machine learning, prévision.",
-         "competences": json.dumps(["Machine learning", "Python", "SQL"])},
-        {"id": "b", "titre": "Stage Business Intelligence", "description": "Python, Spark, reporting.",
-         "competences": json.dumps(["Python", "Spark"])},
-        {"id": "c", "titre": "Stage Communication", "description": "Rédaction, réseaux sociais.", "competences": "[]"},
+        offre_notee("ia", "Stage Data Scientist", "Machine learning et deep learning avec PyTorch, NLP, LLM, RAG. "
+                                                  "Python, SQL, Docker, Spark."),
+        offre_notee("physique", "Stage Ingénieur Physique - Analyse de données capteurs",
+                    "Mesures en laboratoire, instrumentation. Traitement du signal, simulation numérique. Python."),
+        offre_notee("finance", "Stage Analyste Quantitatif - Finance de marché",
+                    "Pricing d'options, risques de marché, produits structurés. Python."),
+        offre_notee("communication", "Stage Communication", "Rédaction, réseaux sociaux."),
     ]
-    resultats = {r["id"]: r for r in score.calculer(offres, profil_exemple(), score.POIDS)}
-    assert resultats["a"]["score"] > resultats["b"]["score"] > resultats["c"]["score"]
-    detail = json.loads(resultats["a"]["score_detail"])
-    assert detail == {"similarite": 40, "competences": 35, "titre": 25} and resultats["a"]["score"] == 100
-    assert json.loads(resultats["b"]["score_detail"])["competences"] == 18
-    assert json.loads(resultats["c"]["score_detail"]) == {"similarite": 0, "competences": 0, "titre": 0}
+    notes = {r["id"]: r for r in score.calculer(offres, profil_exemple(), score.reglages())}
+    detail = {nom: json.loads(r["score_detail"]) for nom, r in notes.items()}
+    assert notes["ia"]["score"] > 80 > 50 > notes["physique"]["score"] > notes["finance"]["score"]
+    assert detail["ia"] == {"domaine": 45, "competences": 22, "titre": 25, "courte": 0}
+    assert detail["finance"] == {"domaine": 0, "competences": 6, "titre": 0, "courte": 0}
+    assert detail["communication"] == {"domaine": 0, "competences": 0, "titre": 0, "courte": 0}
+
+
+def test_description_courte_et_titre():
+    courte = {"id": "c", "titre": "Stage NLP", "description": "NLP, PyTorch.",
+              "competences": json.dumps(["NLP", "PyTorch"])}
+    longue = courte | {"id": "l", "description": "NLP, PyTorch." + " ." * 300}
+    notes = {r["id"]: json.loads(r["score_detail"]) for r in score.calculer([courte, longue], profil_exemple(),
+                                                                            score.reglages())}
+    assert notes["c"]["courte"] == 1 and notes["l"]["courte"] == 0
+    assert notes["c"]["domaine"] == notes["l"]["domaine"] == 22
+    assert [score.note_titre(t) for t in ["Stage Machine Learning", "Stage Data Analyst", "Stage Data Quality",
+                                          "Stage Finance", "Stage Communication, j'ai besoin d'aide"]] == [1, 1, 0.5, 0, 0]
+
+
+def test_titres_en_francais_et_en_anglais():
+    titres = ["Stage Ingénieur Data", "Stage Ingénieure en science des données", "Stage Analyste de données",
+              "Stage Science des données", "Stage Apprentissage automatique", "Stage Traitement du langage naturel",
+              "Stage Data-Scientist", "Stage Data Engineer", "Stage Ingénieur de l'IA", "Stage Scientifique des données"]
+    assert [score.note_titre(t) for t in titres] == [1] * len(titres)
+
+
+def test_calculer_cas_limites():
+    offres = [{"id": "a", "titre": None, "description": None, "competences": None},
+              {"id": "b", "titre": "Stage", "description": "", "competences": ""},
+              {"id": "c", "titre": "Stage NLP", "description": "x", "competences": "[]"}]
+    notes = score.calculer(offres, {"competences": []}, score.reglages())
+    assert [n["score"] for n in notes] == [0, 0, 25]
+    assert score.calculer([], profil_exemple(), score.reglages()) == []
+
+
+def test_listes_du_domaine_dans_le_referentiel():
+    noms = {r["nom"].lower() for r in regles.charger_referentiel()}
+    r = score.reglages()
+    assert r["ia"] and r["data"] and not (r["ia"] | r["data"]) - noms and not r["ia"] & r["data"]
+    assert sum(r["poids"].values()) == 100
 
 
 @pytest.fixture

@@ -1,13 +1,68 @@
 # Réglages du tri des offres selon le profil.
+# Après une modification : .venv\Scripts\python -m src.regles (recalcule tous les scores).
 
 # Écart accepté (en mois) entre la date de début de l'offre et celle du profil avant d'afficher un avertissement.
 tolerance_debut_mois: 1
 
 # Répartition du score sur 100 :
-# - similarite : ressemblance entre le texte de l'offre et celui du CV (TF-IDF), relative à l'offre la plus proche ;
-# - competences : part des compétences demandées par l'offre qui sont dans le profil validé ;
-# - titre : 1 si le titre est fortement data / IA, 0,5 s'il l'est faiblement, 0 sinon.
+# - domaine : à quel point l'offre parle d'IA et de data (compétences des listes coeur_ia et coeur_data qu'elle cite) ;
+# - competences : tes compétences validées que l'offre demande ;
+# - titre : 1 si le titre est clairement IA / data (machine learning, data scientist...), 0,5 s'il l'est un peu, 0 sinon.
 poids:
-  similarite: 40
-  competences: 35
+  domaine: 45
+  competences: 30
   titre: 25
+
+# Domaine : chaque compétence de coeur_ia citée par l'offre vaut 1 point, chaque compétence de coeur_data 0,5 point.
+# La note est pleine à partir de domaine_plein points. Les noms sont ceux de config/referentiel_competences.yaml.
+domaine_plein: 4
+coeur_ia:
+  - Machine learning
+  - Deep learning
+  - Réseaux de neurones
+  - NLP
+  - LLM
+  - IA générative
+  - Prompt engineering
+  - RAG
+  - Fine-tuning
+  - Embeddings
+  - Transformers
+  - Computer vision
+  - Analyse d'image
+  - OCR
+  - MLOps
+  - Scikit-learn
+  - PyTorch
+  - TensorFlow
+  - Keras
+  - Hugging Face
+  - LangChain
+  - MLflow
+coeur_data:
+  - Classification
+  - Régression
+  - Clustering
+  - Validation croisée
+  - Séries temporelles
+  - Statistiques
+  - Analyse de données
+  - Nettoyage de données
+  - Préparation de données
+  - Transformation de données
+  - Intégration de données
+  - ETL
+  - Data engineering
+  - Suivi d'expériences
+  - Big data
+  - Pandas
+  - NumPy
+  - Spark
+
+# Compétences : moitié pour le nombre de tes compétences que l'offre demande (plein à partir de competences_min),
+# moitié pour la part des compétences demandées que tu as.
+competences_min: 5
+
+# Une description de moins de description_courte caractères (extrait d'agrégateur) est signalée « description
+# courte » sur la fiche et au survol du score. Elle cite peu de compétences : son score est donc souvent plus bas.
+description_courte: 600

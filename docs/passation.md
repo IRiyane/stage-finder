@@ -1,4 +1,4 @@
-# Passation — Stage Finder V2 (état au 5 novembre 2026)
+# Passation — Stage Finder V2 (état au 11 novembre 2026)
 
 À lire avec `CLAUDE.md` (consignes), `review.md` (règles de relecture) et `README.md` (installation, carte des fichiers).
 
@@ -17,8 +17,8 @@ domaine majoritairement data / IA.
   Pour lui seul ; une mise en ligne est possible plus tard (structure prévue, rien de fait).
 - Aucun LLM dans le site (lecture du CV par règles, score sans LLM). Embeddings locaux autorisés plus tard.
 - Sources : uniquement légales (voir review.md R1.1). Welcome to the Jungle interdit en collecte directe
-  (CGU sections 4 et 7.1) → ses offres arriveront par les alertes e-mail.
-- Alertes e-mail : une boîte Gmail dédiée a été créée pour recevoir les alertes (pas la boîte perso).
+  (CGU sections 4 et 7.1) → ses offres ne sont pas collectées (les alertes e-mail, prévues d'abord, sont abandonnées depuis le 11 nov.).
+- Alertes e-mail (ABANDONNÉES le 11 nov., notes historiques) : une boîte Gmail dédiée a été créée pour recevoir les alertes (pas la boîte perso).
   L'adresse et le mot de passe d'application seront chiffrés comme les clés d'API (à ajouter dans `CHAMPS` de `src/cles.py` : `ALERTES_IMAP_*`), jamais dans le code.
   Lecture en IMAP standard. Proton Mail écarté (IMAP réservé aux comptes payants via Bridge).
 - LinkedIn : ne pas créer de second compte (CGU : un seul compte, au vrai nom). Les alertes de son vrai compte
@@ -297,6 +297,44 @@ domaine majoritairement data / IA.
   un changement.
 - 75 tests.
 
+### Entreprises ajoutées après comparaison avec un autre site (11 novembre 2026)
+
+- 9 entreprises ajoutées dans `config/entreprises.yaml`, toutes en `manuel: true` et lues par des ATS déjà gérés :
+  Mistral AI (Ashby, slug `mistral.ai` trouvé sur mistral.ai/careers, 147 offres en France), Safran.AI (Lever),
+  HelloFresh, Deliveroo, Point72 (Greenhouse), Huawei (Teamtailor `huaweidusseldorf-1719303222`), AMI Labs (Ashby),
+  Palantir (Lever), AstraZeneca (Workday).
+- Pas ajoutées : Jane Street et IMC (aucune offre en France) ; HelloWork, Welcome to the Jungle et l'API interne
+  d'eFinancialCareers (interdits ou non officiels) ; Kyutai (Homerun) et Wandercraft (Welcome Kit), ATS non gérés.
+- Restent à étudier, chacun avec un lecteur sur mesure après lecture de son robots.txt : Dassault Systèmes, CEA,
+  MBDA, Capgemini, Société Générale, Orange, L'Oréal, AXA, CA-CIB, Amazon, Inria, Criteo, Qualcomm, SAP, Google, Apple.
+
+**11 nov. — score refait (Riyane : « aléatoire », des offres de physique ou de finance bien notées)**
+- Défaut reproduit sur des offres fictives avec l'ancien calcul : une offre de physique à 78, deux offres IA à 59 et
+  56, une offre de finance de marché à 46. Trois causes : la similarité TF-IDF comparait tout le texte de l'offre à
+  tout le CV (mots communs sans rapport avec l'IA : mesures, simulation, modélisation…) et était relative à la
+  meilleure offre ; la note de compétences était un ratio (une offre qui ne cite que Python avait 35/35, une offre IA
+  qui en cite 12 était pénalisée) ; le mot « data » seul dans un titre donnait la note maximale.
+- Nouveau calcul (`src/score.py`, plus de TF-IDF) : `domaine` 45 (compétences de `coeur_ia`, 1 point, et de
+  `coeur_data`, 0,5 point, citées par l'offre ; plein à `domaine_plein` = 4 points), `competences` 30 (moitié nombre
+  de compétences du profil demandées, plein à `competences_min` = 5 ; moitié part des compétences demandées que le
+  profil a), `titre` 25 (fort : termes IA ou « data scientist / engineer / analyst… » ; faible : autre titre data).
+  Mêmes offres fictives : IA 92 et 91, physique 49, finance 37 et 12.
+- Description de moins de `description_courte` (600) caractères : `courte: 1` dans `score_detail`, mention au survol
+  et sur la fiche (signalement seulement : diviser les seuils donnait 100/100 à un extrait de trois mots-clés).
+- Tout se règle dans `config/tri.yaml` (listes, seuils, poids) ; un test vérifie que les noms des listes existent
+  dans le référentiel. README : section « Comment le score est calculé ».
+- Après relecture (3 points IMPORTANTS corrigés) : seuils plus divisés par deux pour les descriptions courtes ;
+  titres français reconnus (ingénieur / analyste / scientifique des données, apprentissage automatique, traitement du
+  langage, « Data-Scientist ») ; `j'ai` ne compte plus comme « AI » ; tests des anciens `score_detail` et des cas
+  limites (compétences NULL, description NULL, profil sans compétence).
+- Conseils non retenus : le titre pèse tout ou rien (robotique perception ou quant ML avec 2 compétences IA : 34,
+  sous un Data Analyst Excel / Power BI : 47 ; piste : baisser `titre` à 15-20 au profit de `domaine`) ;
+  `nettoyage.RE_DATA` donne 12 points de titre à « sciences de la vie » ou « tableau de bord RH » ; valeurs invalides
+  dans `tri.yaml` (liste au lieu d'un nombre, poids dont la somme n'est pas 100) non vérifiées au chargement ;
+  anciens `score_detail` : détail « ? » jusqu'au premier recalcul (`python -m src.regles`).
+- `est_data` : tests des cas « AI » seul et « j'ai » ajoutés dans `tests/test_collecte.py` (relecture).
+- 81 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -337,20 +375,23 @@ domaine majoritairement data / IA.
    - filtres Niveau et Durée sans libellé visible.
    Suivi simplifié, conseils non retenus : règle CSS `textarea` devenue inutile ; classe `.enregistrer` du bouton
    « Suivre » pas renommée ; une ancienne ligne « postulée » garde `enregistree = 1` (colonne plus lue, sans effet).
-10. Score : la similarité est relative à l'offre la plus proche (la meilleure a toujours 40) ; le score n'a donc de sens
-    qu'en comparaison. Les embeddings locaux (`multilingual-e5-small`) restent une piste, au prix d'une dépendance
-    lourde (torch). Le recalcul à la validation du profil se fait en direct (la page attend quelques secondes).
+10. Score (refait le 11 nov., voir plus haut) : il ne lit que les compétences du référentiel citées par l'offre et
+    son titre. Une offre IA rédigée sans aucun terme du référentiel est sous-notée ; une source qui ne donne qu'un
+    extrait (Jooble, Adzuna) est signalée « description courte » (elle cite peu de compétences : score plus bas).
+    Les scores déjà en base ne changent qu'au recalcul (collecte, validation du profil ou `python -m src.regles`).
 
 ## Prochaines étapes (ordre proposé, à valider avec Riyane avant chaque étape)
 
 1. Corriger les points importants de la relecture (R3.3, R4.3, R1.6, R10.4, R8.2, R7.4).
 2. Tester chaque agrégateur dès que les clés sont enregistrées dans la page Collecte ; ajuster les lecteurs sur les vraies réponses.
-3. **Phase 1 bis — alertes e-mail** : lecture IMAP de la boîte dédiée, extraction des offres des e-mails Welcome to the
-   Jungle, LinkedIn, JobTeaser, APEC, HelloWork, Indeed. Demander d'abord des exemples d'e-mails réels.
+3. **Phase 1 bis — alertes e-mail** : ABANDONNÉE par Riyane (11 nov.). De même, La Bonne Alternance et l'alternance
+   en général : pas voulues (recherche de stage seulement).
 4. **Phase 2 — tri selon le profil** : faite (2a à 2d). Ajuster les règles sur des offres réelles.
 5. **Phase 3** : faite (suivi, repêchage, tableau de bord, compétences demandées).
-6. **Phase 4** : SuccessFactors, autres tenants Workday, découverte via Common Crawl, distance depuis Courbevoie
-   (API Adresse de data.gouv), carte des offres.
+6. **Phase 4** : d'abord agrandir la liste d'entreprises (validé par Riyane le 11 nov. : CAC 40, SBF 120, French Tech,
+   conseil, banques, énergie, défense, via `python -m src.decouverte`), puis mesurer combien d'entreprises ont un ATS
+   non lu. Nouveaux lecteurs d'ATS (SuccessFactors, iCIMs, BambooHR, Personio, Rippling) seulement si cette mesure le
+   justifie. Ensuite : autres tenants Workday, distance depuis Courbevoie (API Adresse de data.gouv), carte des offres.
 7. **Phase 5** : CV adapté par offre (titre, accroche, ordre des compétences) à partir du seul profil validé,
    garde-fou automatique dans le code, export PDF, contrôle de lisibilité ATS en relisant le PDF avec `lecture_cv`.
 

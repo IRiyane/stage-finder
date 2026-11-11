@@ -174,6 +174,16 @@ def test_formulaire_suivi_propose_postulee(client):
     assert '<option value="postulée" selected>' in fiche and '<option value="suivie" >' in fiche
 
 
+def test_pages_avec_un_ancien_detail_de_score(client):
+    u1 = identifiant("u1")
+    for detail in ['{"similarite": 40, "competences": 13, "titre": 25}', None, "", "{}"]:
+        with base.connexion() as con:
+            con.execute("update offres set score = 78, score_detail = ? where id = ?", (detail, u1))
+        assert client.get("/offres").status_code == 200
+        assert client.get(f"/offres/{u1}").status_code == 200
+        assert client.get("/candidatures").status_code == 200
+
+
 def test_filtre_par_entreprise(client):
     base.enregistrer_offres([enrichir({"source": "lever", "entreprise": "Gamma & Fils", "titre": "Stage Data Engineer",
                                        "url": "u5", "lieu": "Paris", "pays": "France", "description": "Python. Bac+4."})])
