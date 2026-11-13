@@ -128,6 +128,8 @@ workable.com, recruitee.com, teamtailor.com, breezy.hr ou myworkdayjobs.com.
 ### Découvrir de nouvelles entreprises
 
 Ajouter des noms dans `config/candidats.yaml`, puis `.venv\Scripts\python -m src.decouverte`.
+Avec `--nouveaux`, seuls les noms qui ne sont pas encore dans `config/entreprises.yaml` sont testés (bien plus rapide,
+et rien n'est effacé) : `.venv\Scripts\python -m src.decouverte --nouveaux`.
 Le script teste chaque nom sur les ATS et garde ceux qui ont au moins une offre en France.
 
 ## Où sont tes données

@@ -63,12 +63,17 @@ def gardee(e):
     return e.get("manuel") or e.get("url") or e.get("ats") == "workday"
 
 
-def main():
+def noms_a_sonder(candidats, existantes, nouveaux_seulement=False):
+    deja = {normaliser(e["nom"]) for e in existantes if nouveaux_seulement or gardee(e)}
+    return [c for c in dict.fromkeys(c for c in candidats if c) if normaliser(c) not in deja]
+
+
+def main(arguments=None):
+    nouveaux_seulement = "--nouveaux" in (sys.argv[1:] if arguments is None else arguments)
     candidats = yaml.safe_load(CANDIDATS.read_text(encoding="utf-8"))["noms"]
-    candidats = list(dict.fromkeys(c for c in candidats if c))
     existantes = charger_entreprises()
-    deja = {normaliser(e["nom"]) for e in existantes if gardee(e)}
-    a_sonder = [c for c in candidats if normaliser(c) not in deja]
+    a_sonder = noms_a_sonder(candidats, existantes, nouveaux_seulement)
+    print(f"{len(a_sonder)} noms à tester" + (" (nouveaux seulement)" if nouveaux_seulement else ""), flush=True)
     essais = [(nom, ats_nom, slug) for nom in a_sonder for ats_nom in ORDRE for slug in variantes(nom)]
     meilleures = {}
     with ThreadPoolExecutor(max_workers=12) as groupe:
@@ -82,7 +87,7 @@ def main():
                 print(f"[{i}/{len(essais)}] {resultat['nom']} -> {resultat['ats']}/{resultat['slug']} "
                       f"({resultat['offres_france']} en France)", flush=True)
     trouvees = list(meilleures.values())
-    finales = [e for e in existantes if gardee(e)] + trouvees
+    finales = [e for e in existantes if nouveaux_seulement or gardee(e)] + trouvees
     ecrire_entreprises(finales)
     print(f"{len(trouvees)} entreprises trouvées, {len(finales)} au total dans {ENTREPRISES.name}")
 

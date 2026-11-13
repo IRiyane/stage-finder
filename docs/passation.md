@@ -335,6 +335,29 @@ domaine majoritairement data / IA.
 - `est_data` : tests des cas « AI » seul et « j'ai » ajoutés dans `tests/test_collecte.py` (relecture).
 - 81 tests.
 
+**11 nov. — liste d'entreprises agrandie (phase 4, premier point)**
+- `config/candidats.yaml` : 268 noms ajoutés (CAC 40 / SBF 120, défense et spatial, énergie, banque et assurance,
+  conseil et ESN, data / IA / deeptech, industrie et santé, médias et luxe, start-ups). Noms trop génériques écartés
+  (risque d'homonyme sur les ATS : « Open », « Bridge », « Visa », « Arm »…).
+- `python -m src.decouverte --nouveaux` : teste seulement les noms absents de `config/entreprises.yaml` et ne supprime
+  rien (`noms_a_sonder`). Sans l'option, comportement inchangé (tout est retesté, seules les entrées `manuel`, `url`
+  ou workday sont gardées). 2 tests dans `tests/test_decouverte.py`.
+- Résultat de la première exécution : 517 noms testés (dont ~250 jamais trouvés lors d'un passage précédent), **31
+  entreprises trouvées** (Eurofins 513 offres en France, Talan 291, Mazars 211, Kiabi 134, Boulanger 131, Grant
+  Thornton 56, Ippon 56, Sfeir 45, Exotrail 34, Loft Orbital 26, Converteo 24, Nexity 24, Alma 18…), 119 → 159
+  entreprises au total (31 trouvées + 9 entrées `manuel` ajoutées avant par une autre source, conservées).
+- La plupart des grands groupes n'utilisent aucun des 9 ATS lus (ni Workday avec un tenant connu) : ils restent
+  invisibles. Prochaine mesure : combien de noms de la liste n'ont aucun ATS lu, avant de décider d'écrire des lecteurs
+  (SuccessFactors, iCIMs, BambooHR, Personio, Rippling). Les tenants Workday se saisissent à la main (hôte, tenant, site).
+- Pas de vérification des homonymes sur les 31 trouvées (compte d'offres en France plausible pour chacune ; à regarder
+  à la main : Continental, Alma, Axelera, Aubay, Seloger, Darty). L'entrée manuelle « Huawei » (teamtailor,
+  `huaweidusseldorf-1719303222`) a un slug qui évoque Düsseldorf : vérifier que ses 6 offres sont bien en France.
+- Conseils non retenus : `noms_a_sonder` ne retire que les doublons exacts (11 dans `candidats.yaml`, plus des variantes
+  de graphie : ManoMano / Mano Mano, Lemonway / Lemon Way) ; sans `--nouveaux`, une panne réseau totale effacerait les
+  entrées non manuelles (prévenir si 0 entreprise trouvée) ; `candidats.yaml` contient toujours Welcome to the Jungle,
+  JobTeaser, Hellowork, Indeed et Glassdoor (seule leur page carrière d'employeur peut être trouvée, jamais leur plateforme).
+- 83 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base

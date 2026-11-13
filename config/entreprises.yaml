@@ -23,17 +23,25 @@ entreprises:
   - {nom: Akeneo, ats: teamtailor, slug: akeneo, offres_france: 2}
   - {nom: Alan, ats: ashby, slug: alan, offres_france: 91}
   - {nom: Algolia, ats: greenhouse, slug: algolia, offres_france: 14}
+  - {nom: Alma, ats: ashby, slug: alma, offres_france: 18}
   - {nom: Alten, ats: smartrecruiters, slug: alten, offres_france: 765}
+  - {nom: AMI Labs, ats: ashby, slug: ami, offres_france: 5, manuel: true}
   - {nom: Ankama, ats: teamtailor, slug: ankama, offres_france: 10}
   - {nom: Ankorstore, ats: ashby, slug: ankorstore, offres_france: 1}
   - {nom: Anthropic, ats: greenhouse, slug: anthropic, offres_france: 11}
   - {nom: Aqemia, ats: teamtailor, slug: aqemia, offres_france: 11}
   - {nom: Artefact, ats: greenhouse, slug: artefact, offres_france: 39}
+  - {nom: AstraZeneca, ats: workday, hote: astrazeneca.wd3.myworkdayjobs.com, tenant: astrazeneca,
+  site: Careers, offres_france: 3, manuel: true}
+  - {nom: Aubay, ats: recruitee, slug: aubay, offres_france: 2}
+  - {nom: Axelera, ats: ashby, slug: axelera, offres_france: 3}
   - {nom: Back Market, ats: ashby, slug: backmarket, offres_france: 27}
   - {nom: Batch, ats: teamtailor, slug: batch, offres_france: 1}
   - {nom: Believe, ats: smartrecruiters, slug: believe, offres_france: 7}
+  - {nom: Biogaran, ats: smartrecruiters, slug: biogaran, offres_france: 13}
   - {nom: BlaBlaCar, ats: lever, slug: blablacar, offres_france: 6}
   - {nom: Botify, ats: teamtailor, slug: botify, offres_france: 6}
+  - {nom: Boulanger, ats: smartrecruiters, slug: boulanger, offres_france: 131}
   - {nom: Brevo, ats: lever, slug: brevo, offres_france: 15, manuel: true}
   - {nom: Canva, ats: smartrecruiters, slug: canva, offres_france: 1}
   - {nom: Cardiologs, ats: lever, slug: cardiologs, offres_france: 1}
@@ -41,11 +49,16 @@ entreprises:
   - {nom: Cohere, ats: ashby, slug: cohere, offres_france: 14}
   - {nom: Contentful, ats: greenhouse, slug: contentful, offres_france: 3}
   - {nom: Contentsquare, ats: lever, slug: contentsquare, offres_france: 6}
+  - {nom: Continental, ats: smartrecruiters, slug: continental, offres_france: 7}
+  - {nom: Converteo, ats: teamtailor, slug: converteo, offres_france: 24}
+  - {nom: Dailymotion, ats: smartrecruiters, slug: dailymotion, offres_france: 1}
+  - {nom: Darty, ats: smartrecruiters, slug: darty, offres_france: 1}
   - {nom: Databricks, ats: greenhouse, slug: databricks, offres_france: 21}
   - {nom: Datadog, ats: greenhouse, slug: datadog, offres_france: 33}
   - {nom: Dataiku, ats: greenhouse, slug: dataiku, offres_france: 5, manuel: true}
   - {nom: Deepki, ats: teamtailor, slug: deepki, offres_france: 6}
   - {nom: Deezer, ats: teamtailor, slug: deezer, offres_france: 29}
+  - {nom: Deliveroo, ats: greenhouse, slug: deliveroo, offres_france: 12, manuel: true}
   - {nom: Descartes Underwriting, ats: teamtailor, slug: descartesunderwriting, offres_france: 5}
   - {nom: Devoteam, ats: smartrecruiters, slug: devoteam, offres_france: 327}
   - {nom: Doctolib, ats: ashby, slug: doctolib, offres_france: 72}
@@ -54,39 +67,55 @@ entreprises:
   - {nom: Ekimetrics, ats: lever, slug: ekimetrics, offres_france: 12, manuel: true}
   - {nom: Elastic, ats: greenhouse, slug: elastic, offres_france: 1}
   - {nom: Equativ, ats: lever, slug: equativ, offres_france: 5, manuel: true}
+  - {nom: Eurofins, ats: smartrecruiters, slug: eurofins, offres_france: 513}
+  - {nom: Exotrail, ats: teamtailor, slug: exotrail, offres_france: 34}
   - {nom: Figma, ats: greenhouse, slug: figma, offres_france: 3}
   - {nom: Gameloft, ats: smartrecruiters, slug: gameloft, offres_france: 5}
   - {nom: Getlink, ats: recruitee, slug: getlink, offres_france: 45}
+  - {nom: Gladia, ats: ashby, slug: gladia, offres_france: 3}
   - {nom: Gorgias, ats: ashby, slug: gorgias, offres_france: 3}
+  - {nom: Grant Thornton, ats: recruitee, slug: grantthornton, offres_france: 56}
   - {nom: GSK, ats: workday, hote: gsk.wd5.myworkdayjobs.com, tenant: gsk, site: GSKCareers,
   offres_france: 20, manuel: true}
   - {nom: H Company, ats: ashby, slug: hcompany, offres_france: 24}
   - {nom: Heetch, ats: lever, slug: heetch, offres_france: 5}
+  - {nom: HelloFresh, ats: greenhouse, slug: hellofresh, offres_france: 13, manuel: true}
   - {nom: Helsing, ats: greenhouse, slug: helsing, offres_france: 12}
   - {nom: Hitachi Energy, ats: workday, hote: hitachi.wd1.myworkdayjobs.com, tenant: hitachi,
   site: hitachi, offres_france: 12, manuel: true}
+  - {nom: Huawei, ats: teamtailor, slug: huaweidusseldorf-1719303222, offres_france: 6,
+  manuel: true}
   - {nom: Hugging Face, ats: workable, slug: huggingface, manuel: true}
   - {nom: Implicity, ats: teamtailor, slug: implicity, offres_france: 7}
   - {nom: Inato, ats: ashby, slug: inato, offres_france: 3}
   - {nom: Indy, ats: teamtailor, slug: indy, offres_france: 10}
   - {nom: Instant System, ats: recruitee, slug: instantsystem, offres_france: 3}
+  - {nom: Intermarché, ats: smartrecruiters, slug: intermarche, offres_france: 1}
+  - {nom: Ippon, ats: lever, slug: ippon, offres_france: 56}
   - {nom: Ivalua, ats: greenhouse, slug: ivalua, offres_france: 10}
   - {nom: JobTeaser, ats: smartrecruiters, slug: jobteaser, offres_france: 7}
+  - {nom: Kiabi, ats: smartrecruiters, slug: kiabi, offres_france: 134}
+  - {nom: Kili Technology, ats: teamtailor, slug: kilitechnology, offres_france: 1}
   - {nom: Lagardère, ats: teamtailor, slug: lagardere, offres_france: 99}
   - {nom: Ledger, ats: ashby, slug: ledger, offres_france: 13}
   - {nom: Lifen, ats: ashby, slug: lifen, offres_france: 7}
   - {nom: Livestorm, ats: recruitee, slug: livestorm, offres_france: 2}
+  - {nom: Loft Orbital, ats: lever, slug: loftorbital, offres_france: 26}
   - {nom: LVMH, ats: smartrecruiters, slug: lvmh, offres_france: 4}
   - {nom: Malt, ats: lever, slug: malt, offres_france: 19, manuel: true}
+  - {nom: Mangopay, ats: teamtailor, slug: mangopay, offres_france: 1}
   - {nom: Matera, ats: recruitee, slug: matera, offres_france: 14}
+  - {nom: Mazars, ats: smartrecruiters, slug: mazars, offres_france: 211}
   - {nom: Meilleurtaux, ats: smartrecruiters, slug: meilleurtaux, offres_france: 17}
   - {nom: Michelin, ats: workday, hote: michelinhr.wd3.myworkdayjobs.com, tenant: michelinhr,
   site: Michelin, offres_france: 238, manuel: true}
   - {nom: Mirakl, ats: greenhouse, slug: mirakl, offres_france: 24}
+  - {nom: Mistral AI, ats: ashby, slug: mistral.ai, offres_france: 147, manuel: true}
   - {nom: MongoDB, ats: greenhouse, slug: mongodb, offres_france: 5}
   - {nom: Mytraffic, ats: teamtailor, slug: mytraffic, offres_france: 9}
   - {nom: N26, ats: greenhouse, slug: n26, offres_france: 3}
   - {nom: Nabla, ats: ashby, slug: nabla, offres_france: 4}
+  - {nom: Nexity, ats: smartrecruiters, slug: nexity, offres_france: 24}
   - {nom: Notion, ats: ashby, slug: notion, offres_france: 8}
   - {nom: Novartis, ats: workday, hote: novartis.wd3.myworkdayjobs.com, tenant: novartis,
   site: Novartis_Careers, offres_france: 8, manuel: true}
@@ -97,6 +126,7 @@ entreprises:
   - {nom: OpenAI, ats: ashby, slug: openai, offres_france: 11}
   - {nom: Ornikar, ats: teamtailor, slug: ornikar, offres_france: 17}
   - {nom: Owkin, ats: ashby, slug: owkin, offres_france: 4}
+  - {nom: Palantir, ats: lever, slug: palantir, offres_france: 2, manuel: true}
   - {nom: Pasqal, ats: teamtailor, slug: pasqal, offres_france: 23}
   - {nom: PayFit, ats: teamtailor, slug: payfit, offres_france: 5}
   - {nom: PayPlug, ats: teamtailor, slug: payplug, offres_france: 15}
@@ -107,29 +137,40 @@ entreprises:
   site: jobs-and-careers, offres_france: 19, manuel: true}
   - {nom: Photoroom, ats: ashby, slug: photoroom, offres_france: 8, manuel: true}
   - {nom: Pigment, ats: lever, slug: pigment, offres_france: 51}
+  - {nom: Platform.sh, ats: greenhouse, slug: platformsh, offres_france: 4}
+  - {nom: Point72, ats: greenhouse, slug: point72, offres_france: 4, manuel: true}
+  - {nom: Powens, ats: teamtailor, slug: powens, offres_france: 1}
   - {nom: Prophesee, ats: teamtailor, slug: prophesee, offres_france: 9}
   - {nom: Qare, ats: recruitee, slug: qare, offres_france: 1}
   - {nom: Qonto, ats: ashby, slug: qonto, offres_france: 32}
   - {nom: Renault Group, ats: workday, hote: alliancewd.wd3.myworkdayjobs.com, tenant: alliancewd,
   site: renault-group-careers, offres_france: 188, manuel: true}
+  - {nom: Roland Berger, ats: smartrecruiters, slug: rolandberger, offres_france: 10}
+  - {nom: Safran.AI, ats: lever, slug: safran-ai, offres_france: 21, manuel: true}
   - {nom: Saint-Gobain, ats: smartrecruiters, slug: saintgobain, offres_france: 9}
   - {nom: Salesforce, ats: workday, hote: salesforce.wd12.myworkdayjobs.com, tenant: salesforce,
   site: External_Career_Site, offres_france: 44, manuel: true}
   - {nom: Sanofi, ats: workday, hote: sanofi.wd3.myworkdayjobs.com, tenant: sanofi, site: SanofiCareers,
   offres_france: 101, manuel: true}
   - {nom: Scaleway, ats: lever, slug: scaleway, offres_france: 28}
+  - {nom: Seloger, ats: ashby, slug: seloger, offres_france: 14}
+  - {nom: Sfeir, ats: lever, slug: sfeir, offres_france: 45}
   - {nom: Shift Technology, ats: greenhouse, slug: shifttechnology, offres_france: 10}
   - {nom: Shine, ats: teamtailor, slug: shine, offres_france: 14}
+  - {nom: SiPearl, ats: teamtailor, slug: sipearl, offres_france: 13}
   - {nom: Snowflake, ats: ashby, slug: snowflake, offres_france: 9}
   - {nom: Sorare, ats: ashby, slug: sorare, offres_france: 3}
   - {nom: Spotify, ats: lever, slug: spotify, offres_france: 1}
+  - {nom: Stoïk, ats: teamtailor, slug: stoik, offres_france: 14}
   - {nom: Stripe, ats: greenhouse, slug: stripe, offres_france: 4}
   - {nom: Sunday, ats: teamtailor, slug: sunday, offres_france: 22}
   - {nom: Sweep, ats: teamtailor, slug: sweep, offres_france: 4}
   - {nom: Swile, ats: lever, slug: swile, offres_france: 17, manuel: true}
+  - {nom: Talan, ats: smartrecruiters, slug: talan, offres_france: 291}
   - {nom: Thales, ats: workday, hote: thales.wd3.myworkdayjobs.com, tenant: thales, site: Careers,
   offres_france: 959, manuel: true}
   - {nom: Theodo, ats: lever, slug: theodo, offres_france: 119}
+  - {nom: Tikehau Capital, ats: smartrecruiters, slug: tikehaucapital, offres_france: 1}
   - {nom: Ubisoft, ats: smartrecruiters, slug: Ubisoft2, offres_france: 110, manuel: true}
   - {nom: Valeo, ats: workday, hote: valeo.wd3.myworkdayjobs.com, tenant: valeo, site: valeo_jobs,
   offres_france: 29, manuel: true}
@@ -137,6 +178,7 @@ entreprises:
   - {nom: Vestiaire Collective, ats: lever, slug: vestiairecollective, offres_france: 11,
   manuel: true}
   - {nom: Vinci, ats: ashby, slug: vinci, offres_france: 2}
+  - {nom: Vizzia, ats: ashby, slug: vizzia, offres_france: 7}
   - {nom: Voodoo, ats: ashby, slug: voodoo, offres_france: 74}
   - {nom: Welcome to the Jungle, ats: teamtailor, slug: welcometothejungle, offres_france: 1}
   - {nom: Workday, ats: workday, hote: workday.wd5.myworkdayjobs.com, tenant: workday,

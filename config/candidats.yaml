@@ -379,3 +379,280 @@ noms:
   - Instant System
   - Citymapper
   - Qucit
+  # Ajouts du 11 nov. 2026
+  # CAC 40 et SBF 120
+  - Alstom
+  - ArcelorMittal
+  - Edenred
+  - Eurofins
+  - EssilorLuxottica
+  - Forvia
+  - Legrand
+  - Teleperformance
+  - Unibail-Rodamco-Westfield
+  - Vivendi
+  - Aéroports de Paris
+  - Air France-KLM
+  - BioMérieux
+  - Bolloré
+  - CGG
+  - Covivio
+  - Elis
+  - Eurazeo
+  - Eutelsat
+  - Exail
+  - Gecina
+  - JCDecaux
+  - Klépierre
+  - La Française des Jeux
+  - Neoen
+  - Nexans
+  - Nexity
+  - Plastic Omnium
+  - OPmobility
+  - Rexel
+  - Rubis
+  - Sartorius Stedim
+  - Scor
+  - SES
+  - Spie
+  - STMicroelectronics
+  - Technip Energies
+  - Trigano
+  - Vallourec
+  - Verallia
+  - Virbac
+  - Wendel
+  - Ariane Group
+  - Orano
+  - Framatome
+  - Voltalia
+  - Albioma
+  # Défense, spatial, énergie
+  - KNDS
+  - Arquus
+  - Exotrail
+  - Loft Orbital
+  - Kinéis
+  - Aerospacelab
+  - RTE
+  - Enedis
+  - GRDF
+  - GRTgaz
+  - Schlumberger
+  - IFP Energies nouvelles
+  - Naval Energies
+  - Hutchinson
+  - Mobilize
+  - Ampere
+  - Safran Electronics
+  - Thales Alenia Space
+  - Airbus Defence and Space
+  # Banque, assurance, finance
+  - Crédit Mutuel
+  - CIC
+  - Groupama
+  - MAIF
+  - Macif
+  - Malakoff Humanis
+  - AG2R La Mondiale
+  - CNP Assurances
+  - Caisse des Dépôts
+  - Bpifrance
+  - HSBC
+  - ING
+  - Santander
+  - Crédit Agricole CIB
+  - Oddo BHF
+  - Rothschild
+  - Lazard
+  - Tikehau Capital
+  - Ardian
+  - Mazars
+  - Mangopay
+  - Leetchi
+  - Mooncard
+  - Sumeria
+  - Stoïk
+  - Mastercard
+  - American Express
+  - Bloomberg
+  - JPMorgan
+  - Goldman Sachs
+  - Morgan Stanley
+  - Barclays
+  - Deutsche Bank
+  - UBS
+  - BlackRock
+  - Murex
+  - Amadeus
+  - Euronext
+  - LCH
+  - Clearstream
+  - Allianz Trade
+  - Euler Hermes
+  # Conseil, ESN, cabinets
+  - Roland Berger
+  - Oliver Wyman
+  - McKinsey
+  - BCG
+  - Bain
+  - Kearney
+  - Alvarez and Marsal
+  - Grant Thornton
+  - Eleven Strategy
+  - Converteo
+  - Fifty-Five
+  - Ysance
+  - Micropole
+  - Neurones
+  - SII
+  - Aubay
+  - CGI
+  - Cognizant
+  - Infosys
+  - Tata Consultancy Services
+  - Wipro
+  - Davidson
+  - Onepoint
+  - Apside
+  - Sogeti
+  - Inetum
+  - Econocom
+  - Ippon
+  - Sfeir
+  - Talan
+  - Hardis Group
+  - Business and Decision
+  - Alithya
+  - Mission Data
+  # Data, IA et deeptech
+  - Gladia
+  - Pleias
+  - Mindee
+  - Kili Technology
+  - Lettria
+  - Jus Mundi
+  - Linagora
+  - Nuxeo
+  - Prismatic
+  - Tilkal
+  - Spacefill
+  - Vizzia
+  - Cleanwatts
+  - Skyld
+  - Quantcube
+  - Quantlab
+  - CFM
+  - Capital Fund Management
+  - Qube Research
+  - Squarepoint
+  - Exoduspoint
+  - Jane Street
+  - Optiver
+  - Hudson River Trading
+  - Two Sigma
+  - Citadel
+  - DE Shaw
+  - Millennium
+  - Man Group
+  - Fidelity
+  - Weights and Biases
+  - Cerebras
+  - Graphcore
+  - SiPearl
+  - Kalray
+  - Aledia
+  - Soitec
+  - Axelera
+  - Lighton AI
+  - Exscientia
+  - Evotec
+  - Illumina
+  - C12 Quantum
+  - Alpine Quantum
+  - Welinq
+  # Industrie, mobilité, santé
+  - Roche
+  - Novartis
+  - Pfizer
+  - GSK
+  - Takeda
+  - Boehringer Ingelheim
+  - MSD
+  - Johnson and Johnson
+  - Medtronic
+  - Philips
+  - Siemens Healthineers
+  - Biogaran
+  - Stallergenes
+  - Siemens
+  - Bosch
+  - Continental
+  - Dell
+  - HP
+  - Nokia
+  - Ericsson
+  - Qualcomm
+  - AMD
+  - Sony
+  - Toyota
+  - Zalando
+  - Autodesk
+  - Cisco
+  - ServiceNow
+  - Workday
+  - JetBrains
+  - Palantir
+  - Capgemini Engineering
+  - Atos Worldgrid
+  - Gemalto
+  - Idemia
+  - Thales DIS
+  # Médias, retail, luxe
+  - Altice
+  - M6
+  - Webedia
+  - Dentsu
+  - Intermarché
+  - Casino
+  - Monoprix
+  - Boulanger
+  - Darty
+  - Castorama
+  - Kiabi
+  - Yves Rocher
+  - Sephora
+  - L'Occitane
+  - Clarins
+  - Dior
+  - Vente-privée
+  - Lagardère Travel Retail
+  - Fnac
+  - Lacoste
+  - Longchamp
+  # Start-ups et scale-ups françaises
+  - Platform.sh
+  - Cloud Temple
+  - Outscale
+  - 3DS Outscale
+  - Numspot
+  - Qwant
+  - Evaneos
+  - Ulule
+  - Wefox
+  - Lemon Way
+  - Powens
+  - Fenergo
+  - October
+  - Anaxago
+  - Lendix
+  - Younited Credit
+  - Joompay
+  - Veesion
+  - Vizcab
+  - Alkemics
+  - Wizbii
+  - Seloger
+  - Carmat
+  - Medincell
