@@ -66,6 +66,7 @@ PRIORITE = {"greenhouse": 0, "lever": 0, "ashby": 0, "smartrecruiters": 0, "work
             "teamtailor": 0, "breezy": 0, "workday": 0, "google_jobs": 1, "adzuna": 2, "jooble": 3}
 COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url", "date_publication",
             "description", "contrat_brut", "type_contrat", "est_data", "cle"]
+MISE_A_JOUR = {"description": "coalesce(nullif(?, ''), description)", "est_data": "max(coalesce(est_data, 0), ?)"}
 COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer", "duree_max": "integer",
                     "date_debut": "text", "competences": "text", "esn": "integer"}
 COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
@@ -165,7 +166,7 @@ def enregistrer_offres(offres):
             valeurs = [o.get(c) for c in COLONNES]
             existe = con.execute("select 1 from offres where id = ?", (o["id"],)).fetchone()
             if existe:
-                con.execute(f"update offres set {', '.join(f'{c} = ?' for c in COLONNES[1:])}, derniere_vue = ? "
+                con.execute(f"update offres set {', '.join(f'{c} = ' + MISE_A_JOUR.get(c, '?') for c in COLONNES[1:])}, derniere_vue = ? "
                             "where id = ?", valeurs[1:] + [instant, o["id"]])
             else:
                 deja_vue = con.execute(
@@ -185,7 +186,7 @@ def enregistrer_offres(offres):
 def regrouper(con, lignes):
     groupes = {}
     for l in lignes:
-        groupes.setdefault((l["cle"], (l["type_contrat"] or "").startswith("stage")), []).append(l)
+        groupes.setdefault(groupe(l), []).append(l)
     for membres in groupes.values():
         membres.sort(key=lambda l: l["taille"], reverse=True)
         membres.sort(key=lambda l: l["derniere_vue"][:10], reverse=True)
@@ -212,7 +213,7 @@ def textes_offres():
 
 
 def enregistrer_analyses(analyses):
-    noms = list(COLONNES_ANALYSE)
+    noms = list(COLONNES_ANALYSE) + ["est_data"]
     with connexion() as con:
         con.executemany(f"update offres set {', '.join(f'{n} = ?' for n in noms)} where id = ?",
                         [[a[n] for n in noms] + [a["id"]] for a in analyses])
@@ -289,11 +290,22 @@ def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, t
     with connexion() as con:
         total = con.execute(f"select count(*) from {jointure} where {ou}", valeurs).fetchone()[0]
         lignes = con.execute(
-            f"select id, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
+            f"select id, cle, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
             f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, suivi.statut, suivi.repechee, "
             f"{PEUT_ETRE_FERMEE} from {jointure} where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
             valeurs_fermee() + valeurs + [par_page, (page - 1) * par_page]).fetchall()
     return total, [dict(l) for l in lignes]
+
+
+def groupe(offre):
+    return offre["cle"], (offre["type_contrat"] or "").startswith("stage")
+
+
+def groupes_recents(ids, jours=30):
+    with connexion() as con:
+        lignes = con.execute("select id, cle, type_contrat from offres where derniere_vue >= datetime('now', 'localtime', ?)",
+                             (f"-{jours} days",)).fetchall()
+    return {groupe(l) for l in lignes if l["id"] in ids and not l["cle"].startswith("|")}
 
 
 def debut_dernier_lancement():

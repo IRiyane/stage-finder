@@ -41,9 +41,12 @@ Le serveur est lancé avec `--reload` :
 | Page Collecte | `web/templates/collecte.html` + fonctions `page_collecte`, `lancer_collecte` |
 | Lecture de chaque source | `src/sources/ats.py` (ATS), `src/sources/agregateurs.py` (API à clé) |
 | Détection stage / data-IA / zone | `src/nettoyage.py` (listes de mots et de villes en haut du fichier) |
+| Offre data / IA reconnue par sa description | `data_par_description` dans `src/regles.py` (compétences `coeur_ia` et `coeur_data` de `config/tri.yaml`) ; métiers exclus : `RE_AUTRE_METIER` dans `src/nettoyage.py` |
 | Offres écartées (fin d'études, M2) et avertissements (niveau, durée, début, zone) | `src/regles.py` (expressions en haut du fichier) ; tolérance sur la date de début : `config/tri.yaml` |
 | Score sur 100 et compétences demandées / manquantes | `src/score.py` ; répartition des points : `config/tri.yaml` |
 | Liste des ESN (étiquette « ESN ») | `config/esn.yaml` |
+| Jours et heure de la collecte automatique | `planifier_collecte.ps1` (puis relancer `planifier_collecte.bat`) ; ce qui est lancé : `collecte_auto.bat` |
+| Choix des offres par Claude (export, consignes) | `src/candidatures.py`, `config/candidatures.yaml`, `.claude/commands/trier.md` |
 | Déroulement de la collecte | `src/collecte.py` |
 | Clés d'API (saisie, chiffrement) | partie « Clés d'API » de `web/templates/collecte.html` + fonction `enregistrer_cles` ; liste des clés et chiffrement : `src/cles.py` |
 | Couleurs (mode sombre), tailles, mise en page | `web/static/style.css` (variables de couleur en haut du fichier) |
@@ -132,12 +135,29 @@ Avec `--nouveaux`, seuls les noms qui ne sont pas encore dans `config/entreprise
 et rien n'est effacé) : `.venv\Scripts\python -m src.decouverte --nouveaux`.
 Le script teste chaque nom sur les ATS et garde ceux qui ont au moins une offre en France.
 
+## Choisir les offres avec Claude Code
+
+Le site trouve les offres ; Claude Code les lit toutes et en garde une vingtaine au maximum, avec la raison de chaque choix.
+**Personne ne postule à ta place**, et aucun CV n'est écrit.
+
+1. Une fois : double-cliquer sur `planifier_collecte.bat`. Windows lance alors `collecte_auto.bat` le lundi et le jeudi à 21 h
+   (ou dès que possible si le PC était éteint). Au-delà de 50 minutes, la collecte est arrêtée et Claude reçoit les offres
+   connues avant elle. Journal : `candidatures/collecte_auto.log`.
+2. `/trier` dans Claude Code lit le dernier fichier de `candidatures/a_examiner/` (100 offres au plus, les suivantes attendent
+   le passage d'après) et écrit son classement dans `candidatures/tri/`, offres écartées comprises.
+
+Une offre examinée ne revient pas, même trouvée par une autre source ; republiée plus d'un mois après, elle revient. Les offres masquées ou postulées ne sont jamais données.
+Ce que Claude lit (offres, compétences validées, critères) est envoyé à Anthropic ; ni ton CV ni tes coordonnées n'y sont.
+Réglages : `config/candidatures.yaml`. Consignes données à Claude : `.claude/commands/trier.md`.
+
 ## Où sont tes données
 
 Dans le dossier `data/` (jamais publié, exclu de Git) :
 
 - `data/stage_finder.db` : la base SQLite (profils, puis offres) ;
 - `data/cv/` : les CV déposés.
+
+Le dossier `candidatures/` (offres données à Claude et ses choix) est lui aussi exclu de Git. OneDrive le copie si le projet y est.
 
 Pour repartir de zéro : supprimer le dossier `data/`.
 
@@ -167,4 +187,4 @@ Ou dans VS Code : onglet Tests (icône de fiole).
 - [x] Phase 3 : suivi des candidatures, repêchage d'une offre écartée, tableau de bord (suivie / postulée),
   compétences les plus demandées comparées aux miennes
 - [ ] Phase 4 : nouvelles sources, vérification des offres encore ouvertes
-- [ ] Phase 5 : CV adapté par offre, sans rien inventer
+- [x] Phase 5 : CV adapté par offre, abandonnée (décision du 29 nov.)

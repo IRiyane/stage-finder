@@ -88,3 +88,42 @@ def test_offres_ecartees_masquees_par_defaut(base_temporaire):
     total, liste = base.chercher_offres(ecartees=True)
     assert total == 2
     assert {o["exclusion"] for o in liste} == {None, "stage de fin d'études"}
+
+
+def test_offre_data_par_sa_description(base_temporaire):
+    textes = {
+        "Research Intern": ("Deep learning and NLP with PyTorch.", 1),
+        "Stage Data Analyst": ("Tableaux de bord.", 1),
+        "Stage Ingénieur Vision": ("Computer vision et Python.", 0),
+        "Stage Ingénieur Mesures Physiques": ("Analyse de données et statistiques en Python.", 0),
+        "Stage Ressources humaines": ("Rejoins une société de machine learning et deep learning.", 0),
+        "Stage Développeur backend": ("Python, SQL, Docker.", 0),
+    }
+    base.enregistrer_offres([
+        enrichir({"source": "lever", "entreprise": f"E{i}", "titre": titre, "url": f"u{i}", "lieu": "Paris",
+                  "pays": "France", "description": description + " Bac+4."})
+        for i, (titre, (description, _)) in enumerate(textes.items())])
+    regles.reanalyser()
+    total, liste = base.chercher_offres(data=False)
+    assert {o["titre"]: o["est_data"] for o in liste} == {t: attendu for t, (_, attendu) in textes.items()}
+    assert sorted(o["titre"] for o in base.chercher_offres()[1]) == ["Research Intern", "Stage Data Analyst"]
+    regles.reanalyser()
+    assert base.chercher_offres()[0] == 2
+
+
+def test_offre_revue_sans_description_reste_data(base_temporaire):
+    def offre(description):
+        return enrichir({"source": "workday", "entreprise": "Alpha", "titre": "Research Intern", "url": "u",
+                         "lieu": "Paris", "pays": "France", "description": description})
+
+    base.enregistrer_offres([offre("Deep learning and NLP with PyTorch.")])
+    regles.reanalyser()
+    assert base.chercher_offres()[0] == 1
+    base.enregistrer_offres([offre("")])
+    assert base.chercher_offres()[0] == 1
+    regles.reanalyser()
+    total, liste = base.chercher_offres()
+    assert total == 1 and base.lire_offre(liste[0]["id"])["description"] == "Deep learning and NLP with PyTorch."
+    base.enregistrer_offres([offre("Gestion de projet.")])
+    regles.reanalyser()
+    assert base.chercher_offres()[0] == 0

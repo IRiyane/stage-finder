@@ -6,7 +6,7 @@
 
 Site local pour la recherche de stage de 4e année de Riyane (ESILV, Data & IA) :
 déposer son CV → valider son profil → collecter les offres → les voir triées et filtrées → suivre ses candidatures →
-plus tard, générer un CV adapté par offre sans rien inventer.
+Claude Code choisit les offres les plus adaptées (CV adapté par offre : abandonné le 29 nov.).
 Critères : stage de 4 à 5 mois à partir du 13 avril 2027, en France (Île-de-France préférée), offres compatibles bac+4,
 domaine majoritairement data / IA.
 
@@ -358,6 +358,60 @@ domaine majoritairement data / IA.
   JobTeaser, Hellowork, Indeed et Glassdoor (seule leur page carrière d'employeur peut être trouvée, jamais leur plateforme).
 - 83 tests.
 
+**29 nov. — offre data / IA reconnue aussi par sa description (point 1 du récapitulatif, validé par Riyane)**
+- Avant : `est_data` ne lisait que le titre (« Research Intern » caché même avec deep learning et NLP).
+- `regles.data_par_description()` : data si la description (et le titre) cite au moins deux compétences de `coeur_ia` ou
+  `coeur_data` (`config/tri.yaml`), dont au moins une d'IA. Sans la condition « dont une d'IA », un stage de physique
+  citant « analyse de données » et « statistiques » passait. Jamais pour un titre d'un autre métier
+  (`nettoyage.RE_AUTRE_METIER` : RH, marketing, juridique, vente…), sinon la présentation d'une entreprise d'IA
+  suffirait. Le titre seul reste suffisant, et la note de titre du score ne change pas.
+- Calculé dans `reanalyser()` (donc à chaque collecte et par `python -m src.regles`), colonne `est_data`. Minimum réglable
+  (`data_par_description_min` dans `tri.yaml`).
+- SmartRecruiters et Workday : la description de tous les stages est lue (`ats.a_detailler`), titres data d'abord, au plus
+  400 par entreprise, alternances et autres métiers exclus. Avant : titres data seulement. La collecte fait plus de requêtes.
+- Refusés par Riyane : HPC (point 2), point 7. Réponse attendue : processus automatique (collecte, choix d'une vingtaine
+  d'offres par Claude, un CV par offre stocké en local, pas d'Excel).
+- Après relecture (5 points IMPORTANTS corrigés) : `RE_AUTRE_METIER` n'attrape plus « télécommunications »,
+  « journalisation », « aviation commerciale », « optimisation des ventes », et couvre growth, people, customer success,
+  contrôle de gestion, M&A… ; un détail en échec ne fait plus perdre toute l'entreprise (`ats.detailler`, l'offre reste
+  sans description) ; une offre revue sans description garde l'ancienne, et reste data jusqu'à l'analyse
+  (`base.MISE_A_JOUR`).
+- Conseils non retenus : « transformers haute tension » ou « tests de non-régression » comptent comme compétences ;
+  OpenCV, « traitement d'images », « réseaux neuronaux », « intelligence artificielle » ne comptent pas ; les alternances
+  SmartRecruiters / Workday ne sont plus détaillées ; `est_data` d'une offre reclassée « autre » n'est pas recalculé.
+- 88 tests.
+
+**29 nov. — lecture de `data/` autorisée pour préparer les candidatures (décision de Riyane)**
+- CLAUDE.md et review.md R1.5 : Claude Code peut lire le CV, le profil, les offres et le suivi ; jamais `.env`, jamais la
+  table `cles`, aucune modification directe. Relecteur et tests : inchangés.
+- Le blocage de `.claude/settings.json` (`Read(./data/**)`) ne peut être retiré que par Riyane : Claude ne modifie pas ses
+  propres sécurités. Le README (section Relecture automatique) sera à ajuster à ce moment-là.
+
+**29 nov. — choix des offres par Claude (Riyane : lundi et jeudi 21 h, une vingtaine d'offres, pas d'Excel, pas de CV)**
+- `collecte_auto.bat` : export, collecte, export, sans IA (le premier export sert si la collecte est arrêtée au bout de 50 min).
+  `planifier_collecte.bat` (à lancer par Riyane, appelle `planifier_collecte.ps1`) crée la tâche Windows
+  (21 h), construite sans être enregistrée (`STAGE_FINDER_ESSAI`). Tâche de Claude prévue vers 22 h 15. Rappel voulu par Riyane
+  sur son téléphone par l'application Claude (pas de notification Windows : elles sont désactivées chez Riyane).
+- `python -m src.candidatures` : écrit `candidatures/a_examiner/AAAA-MM-JJ.json` (compétences validées, critères, et 100 offres au
+  plus : stage data non masquées, non postulées, pas encore examinées ; suivies d'abord, puis score). « Examinée » = `id` dans
+  `candidatures/tri/*.json`, ou même groupe (entreprise + titre + stage ou non) qu'une offre examinée encore vue ces 30 jours,
+  entreprise connue (`base.groupes_recents`). Élément de tri illisible : ignoré, signalé dans `alertes` et le journal.
+- `.claude/commands/trier.md` : lit tout, garde 20 offres au plus, écrit le classement et les écartées avec raison. Ne lit ni
+  `data/` ni `.env` (le blocage de `.claude/settings.json` peut rester), n'exécute pas `.venv`.
+- **Génération des CV abandonnée par Riyane** (rien à adapter à part le titre) : code, modèle et tests retirés. La relecture avait
+  trouvé 5 bloquants (contrôle anti-invention contournable) ; si l'idée revient, n'autoriser que des lignes validées mot pour mot.
+- Vidéo étudiée : dépôt ai-job-search (MIT). Pas repris : envoi automatique (R1.2). « Jobshift » introuvable.
+- Pas fait : premier essai réel, tâche programmée de Claude (à créer après cet essai).
+- Point 1, entreprise en panne (bloquant R3.5 corrigé avec l'accord de Riyane) : `ats.detailler` abandonne les descriptions
+  d'une entreprise après 10 échecs d'affilée ou 40 en tout (`MAX_ECHECS`, `MAX_ECHECS_TOTAL`), délai de 10 s, 3 essais sur 429 / 5xx avec
+  attente mais un seul sur coupure ou délai (`session_details`) ; réponses 4xx, 5xx ou mal formées comprises ; nombre affiché dans la collecte
+  (« Accor : 12 description(s) non lue(s) ») et compté comme une erreur. Mesuré avec 400 offres : serveur muet 60 s (au lieu de
+  plus de 2 h), serveur en 429 permanent environ 30 s, serveur qui limite le débit : tout est lu (voir relecture). `RE_AUTRE_METIER` : cas relevés par la relecture corrigés.
+- Remote Control activé par défaut pour les nouvelles sessions (demande de Riyane, pour les notifications sur téléphone).
+- Relecture OK. Conseils non retenus : une offre examinée puis cachée derrière une autre source peut revenir une fois après
+  30 jours ; `groupes_recents` suppose `cle` non nulle (toujours remplie par `enrichir`).
+- 108 tests.
+
 ## Problèmes connus
 
 1. **Cas limites acceptés (R3.5)** : si `terminer_lancement` échoue lui-même, la ligne reste « en cours » en base
@@ -415,8 +469,7 @@ domaine majoritairement data / IA.
    conseil, banques, énergie, défense, via `python -m src.decouverte`), puis mesurer combien d'entreprises ont un ATS
    non lu. Nouveaux lecteurs d'ATS (SuccessFactors, iCIMs, BambooHR, Personio, Rippling) seulement si cette mesure le
    justifie. Ensuite : autres tenants Workday, distance depuis Courbevoie (API Adresse de data.gouv), carte des offres.
-7. **Phase 5** : CV adapté par offre (titre, accroche, ordre des compétences) à partir du seul profil validé,
-   garde-fou automatique dans le code, export PDF, contrôle de lisibilité ATS en relisant le PDF avec `lecture_cv`.
+7. **Phase 5** (CV adapté par offre) : ABANDONNÉE par Riyane (29 nov.).
 
 ## Idées reprises d'autres projets (idées seulement, aucun code copié)
 

@@ -16,12 +16,12 @@ RE_TITRE_FORT = re.compile(
 
 def reglages():
     config = regles.lire_config("tri.yaml")
+    ia, data = regles.coeurs()
     return {"poids": POIDS | (config.get("poids") or {}),
             "plein": config.get("domaine_plein") or 4,
             "minimum": config.get("competences_min") or 5,
             "courte": config.get("description_courte") or 600,
-            "ia": {c.lower() for c in config.get("coeur_ia") or []},
-            "data": {c.lower() for c in config.get("coeur_data") or []}}
+            "ia": ia, "data": data}
 
 
 def note_titre(titre):

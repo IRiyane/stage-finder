@@ -1,17 +1,49 @@
 import re
+import threading
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
-from src.nettoyage import est_data, texte_brut, type_contrat, zone
+import requests
+
+from src.nettoyage import autre_metier, est_data, texte_brut, type_contrat, zone
+from src.reseau import session
 
 TERMES_WORKDAY = ["stage", "stagiaire", "internship"]
 MAX_DETAILS = 400
+MAX_ECHECS = 10
+MAX_ECHECS_TOTAL = 40
+DELAI_DETAIL = 10
+
+
+def session_details(s):
+    return session(coupures=1) if isinstance(s, requests.Session) else s
 
 
 def detailler(offres, fonction):
+    verrou, etat = threading.Lock(), {"suite": 0, "total": 0, "arret": False}
+
+    def essayer(o):
+        if etat["arret"]:
+            o["detail_rate"] = True
+            return
+        try:
+            fonction(o)
+        except (requests.RequestException, ValueError, AttributeError, TypeError):
+            o["detail_rate"] = True
+        with verrou:
+            rate = bool(o.get("detail_rate"))
+            etat["suite"], etat["total"] = etat["suite"] + 1 if rate else 0, etat["total"] + rate
+            etat["arret"] = etat["arret"] or etat["suite"] >= MAX_ECHECS or etat["total"] >= MAX_ECHECS_TOTAL
+
     with ThreadPoolExecutor(max_workers=6) as groupe:
-        list(groupe.map(fonction, offres[:MAX_DETAILS]))
+        list(groupe.map(essayer, offres[:MAX_DETAILS]))
+
+
+def a_detailler(offres):
+    stages = [o for o in offres if type_contrat(o["titre"], o["contrat_brut"]) not in ("autre", "alternance")]
+    data = [o for o in stages if est_data(o["titre"])]
+    return data + [o for o in stages if not est_data(o["titre"]) and not autre_metier(o["titre"])]
 
 
 def offre(source, entreprise, titre, url, lieu="", pays=None, date=None, description="", contrat=""):
@@ -79,14 +111,16 @@ def smartrecruiters(s, e):
         debut += 100
         if debut >= donnees.get("totalFound", 0) or debut >= 2000:
             break
+    s_details = session_details(s)
+
     def completer(o):
-        r = s.get(o["_detail"], timeout=30)
-        if r.ok:
-            sections = ((r.json().get("jobAd") or {}).get("sections") or {}).values()
-            o["description"] = "\n".join(f"{x.get('title', '')}\n{x.get('text', '')}" for x in sections if isinstance(x, dict))
+        r = s_details.get(o["_detail"], timeout=DELAI_DETAIL)
+        r.raise_for_status()
+        sections = ((r.json().get("jobAd") or {}).get("sections") or {}).values()
+        o["description"] = "\n".join(f"{x.get('title', '')}\n{x.get('text', '')}" for x in sections if isinstance(x, dict))
 
     if not e.get("leger"):
-        detailler([o for o in resultats if type_contrat(o["titre"], o["contrat_brut"]) != "autre" and est_data(o["titre"])], completer)
+        detailler(a_detailler(resultats), completer)
     for o in resultats:
         o.pop("_detail", None)
     return resultats
@@ -189,15 +223,17 @@ def workday(s, e):
         resultats.append(offre("workday", e["nom"], j.get("title"), f"https://{hote}/{site}{chemin}",
                                j.get("locationsText"), "France" if france else None, j.get("postedOn")))
         resultats[-1]["_detail"] = f"https://{hote}/wday/cxs/{tenant}/{site}{chemin}"
-    def completer(o):
-        r = s.get(o["_detail"], timeout=30)
-        if r.ok:
-            info = r.json().get("jobPostingInfo") or {}
-            o["description"] = info.get("jobDescription", "")
-            o["lieu"] = ", ".join(filter(None, [info.get("location")] + (info.get("additionalLocations") or []))) or o["lieu"]
-            o["date_publication"] = info.get("startDate") or o["date_publication"]
+    s_details = session_details(s)
 
-    detailler([o for o in resultats if type_contrat(o["titre"]) != "autre" and est_data(o["titre"])], completer)
+    def completer(o):
+        r = s_details.get(o["_detail"], timeout=DELAI_DETAIL)
+        r.raise_for_status()
+        info = r.json().get("jobPostingInfo") or {}
+        lieu = ", ".join(filter(None, [info.get("location")] + (info.get("additionalLocations") or [])))
+        o.update(description=info.get("jobDescription") or "", lieu=lieu or o["lieu"],
+                 date_publication=info.get("startDate") or o["date_publication"])
+
+    detailler(a_detailler(resultats), completer)
     for o in resultats:
         o.pop("_detail", None)
     return resultats

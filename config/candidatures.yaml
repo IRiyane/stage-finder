@@ -1,0 +1,10 @@
+# Réglages du choix des offres par Claude (src/candidatures.py et .claude/commands/trier.md).
+
+# Nombre maximal d'offres données à Claude à chaque passage ; les suivantes attendent le passage d'après.
+max_offres: 100
+
+# Longueur maximale de la description donnée pour chaque offre (caractères).
+description_max: 6000
+
+# Nombre maximal d'offres retenues à chaque passage.
+choisies: 20

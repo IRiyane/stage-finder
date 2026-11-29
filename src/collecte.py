@@ -76,9 +76,12 @@ def bilan_source(details, source):
 
 
 def noter_erreur(details, source, libelle, erreur):
+    noter_message(details, source, f"{libelle} : {type(erreur).__name__} {masquer(str(erreur))[:160]}")
+
+
+def noter_message(details, source, message):
     bilan = bilan_source(details, source)
     bilan["erreurs"] += 1
-    message = f"{libelle} : {type(erreur).__name__} {masquer(str(erreur))[:160]}"
     bilan["messages"].append(message)
     with VERROU:
         ETAT["erreurs"].append(f"{source} – {message}")
@@ -97,6 +100,9 @@ def executer_taches(liste, config, details):
                 total += len(offres)
                 bilan["offres"] += len(offres)
                 bilan["stages"] += sum(o["type_contrat"].startswith("stage") for o in offres)
+                non_lues = sum(bool(o.get("detail_rate")) for o in offres)
+                if non_lues:
+                    noter_message(details, source, f"{libelle} : {non_lues} description(s) non lue(s)")
             except Exception as erreur:
                 noter_erreur(details, source, libelle, erreur)
             with VERROU:

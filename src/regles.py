@@ -7,7 +7,7 @@ import yaml
 
 from src import base
 from src.lecture_cv import MOIS, RE_MOIS, charger_referentiel
-from src.nettoyage import type_contrat
+from src.nettoyage import autre_metier, est_data, type_contrat
 
 RACINE = Path(__file__).resolve().parent.parent
 
@@ -186,6 +186,18 @@ def avertissements(offre, criteres, tolerance=1):
     return liste
 
 
+def coeurs():
+    config = lire_config("tri.yaml")
+    return [{c.lower() for c in config.get(nom) or []} for nom in ("coeur_ia", "coeur_data")]
+
+
+def data_par_description(titre, competences, ia, data, minimum=2):
+    if autre_metier(titre or ""):
+        return False
+    citees = {c.lower() for c in competences}
+    return bool(citees & ia) and len(citees & (ia | data)) >= minimum
+
+
 def reclasser_contrats():
     with base.connexion() as con:
         lignes = con.execute("select id, titre, contrat_brut, description, type_contrat from offres "
@@ -204,10 +216,14 @@ def reclasser_contrats():
 def reanalyser():
     reclasser_contrats()
     index, esn = index_competences(), noms_esn()
+    ia, data = coeurs()
+    minimum = lire_config("tri.yaml").get("data_par_description_min") or 2
     analyses = []
     for o in base.textes_offres():
         analyse = analyser(o["titre"], o["description"], index)
         analyse.update(id=o["id"], esn=int(est_esn(o["entreprise"], esn)),
+                       est_data=int(est_data(o["titre"]) or data_par_description(o["titre"], analyse["competences"], ia, data,
+                                                                              minimum)),
                        competences=json.dumps(analyse["competences"], ensure_ascii=False))
         analyses.append(analyse)
     base.enregistrer_analyses(analyses)

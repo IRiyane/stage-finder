@@ -4,7 +4,7 @@ import yaml
 
 from src import base, cles, collecte
 from src.collecte import masquer
-from src.nettoyage import cle_doublon, date_iso, enrichir, est_data, type_contrat, zone
+from src.nettoyage import autre_metier, cle_doublon, date_iso, enrichir, est_data, type_contrat, zone
 from src.sources import agregateurs, ats
 
 
@@ -269,3 +269,101 @@ def test_est_data_ai_seul_mais_pas_j_ai():
         assert est_data(titre), titre
     for titre in ["Stage, j'ai envie", "Stage J’ai envie", "Stage Communication, j'ai besoin d'aide"]:
         assert not est_data(titre), titre
+
+
+def test_offres_a_detailler():
+    titres = ["Stage Ingénieur Vision", "Stage Marketing", "Alternance Data Analyst", "CDI Data Engineer",
+              "Stage Data Analyst", "Stage Data Marketing"]
+    offres = [ats.offre("workday", "Alpha", titre, f"u{i}") for i, titre in enumerate(titres)]
+    assert [o["titre"] for o in ats.a_detailler(offres)] == ["Stage Data Analyst", "Stage Data Marketing",
+                                                             "Stage Ingénieur Vision"]
+
+
+def test_autre_metier():
+    for titre in ["Stage RH", "Recruiter Intern", "Stage Juriste", "Stage Paie", "Stage Achats", "Sales Intern",
+                  "Office Manager Intern", "Stage Chargé de communication", "Stage Communication interne",
+                  "Business Developer Intern", "Growth Intern", "Customer Success Intern", "People Intern",
+                  "Chief of Staff Intern", "Stage Contrôle de gestion", "Public Affairs Intern", "Content Intern",
+                  "Stage Rédacteur web", "Stage M&A", "Stage Audit interne", "Product Designer Intern",
+                  "Stage Design graphique", "Finance Intern", "Stage Commercial", "Stage Vente", "Communications Intern",
+                  "Stage Communications", "Stage Administration des ventes", "Social Media Intern", "Stage Trésorerie"]:
+        assert autre_metier(titre), titre
+    for titre in ["Stage Ingénieur Télécommunications", "Research Intern - Wireless Communications",
+                  "Stage Systèmes de communication embarqués", "Stage Communication satellite",
+                  "Stage Journalisation et anomalies", "Stage Aviation commerciale moteurs", "Stage Optimisation des ventes",
+                  "Research Intern", "Software Engineer Intern", "Quantitative Finance Researcher", "Design Engineer Intern",
+                  "Stage Modèles graphiques", "Stage Ingénieur Vision", "Stage Supply Chain", "Stage People Tracking vision",
+                  "Content Recommendation Research Intern", "Stage Communication numérique - traitement du canal",
+                  "Stage Communication par laser", "Stage Réseaux de communication", "Stage Prévision de ventes",
+                  "Stage Commercial aircraft engines", "Stage Crystal Growth simulation", "Quantitative Finance Intern"]:
+        assert not autre_metier(titre), titre
+
+
+def test_un_detail_en_echec_ne_perd_pas_les_autres_offres():
+    erreurs = {"B": requests.exceptions.RetryError("429"), "C": ValueError("JSON invalide"), "D": AttributeError("liste"),
+               "E": TypeError("nombre")}
+
+    def completer(o):
+        if o["titre"] in erreurs:
+            raise erreurs[o["titre"]]
+        o["description"] = "lue"
+
+    offres = [ats.offre("workday", "Alpha", titre, titre) for titre in "ABCDEF"]
+    ats.detailler(offres, completer)
+    assert [o["description"] for o in offres] == ["lue", "", "", "", "", "lue"]
+    assert [bool(o.get("detail_rate")) for o in offres] == [False, True, True, True, True, False]
+
+
+def test_serveur_de_descriptions_en_panne():
+    appels = []
+
+    def en_panne(o):
+        appels.append(o["titre"])
+        raise requests.exceptions.ConnectionError("panne")
+
+    offres = [ats.offre("workday", "Alpha", f"T{i}", f"u{i}") for i in range(300)]
+    ats.detailler(offres, en_panne)
+    assert len(appels) < ats.MAX_ECHECS + 6 and all(o["detail_rate"] for o in offres)
+
+
+def test_echecs_isoles_sans_arret():
+    def un_sur_deux(o):
+        if int(o["titre"]) % 2:
+            raise requests.exceptions.Timeout("lent")
+        o["description"] = "lue"
+
+    offres = [ats.offre("workday", "Alpha", str(i), str(i)) for i in range(60)]
+    ats.detailler(offres, un_sur_deux)
+    assert sum(o["description"] == "lue" for o in offres) == 30
+    nombreuses = [ats.offre("workday", "Alpha", str(i), str(i)) for i in range(400)]
+    ats.detailler(nombreuses, un_sur_deux)
+    assert sum(o["description"] == "lue" for o in nombreuses) < ats.MAX_ECHECS_TOTAL + 12
+
+
+class SessionDetails:
+    def __init__(self, details):
+        self.details = details
+
+    def get(self, url, **kwargs):
+        if url.endswith("/postings"):
+            return Reponse({"totalFound": 3, "content": [
+                {"id": str(i), "name": "Stage Data Scientist", "company": {"name": "Alpha"},
+                 "location": {"city": "Paris", "country": "fr"}} for i in range(3)]})
+        return Reponse(self.details[url[-1]])
+
+
+def test_descriptions_non_lues_comptees():
+    texte = {"jobAd": {"sections": {"a": {"title": "Mission", "text": "Python"}}}}
+    lues = ats.smartrecruiters(SessionDetails({"0": texte, "1": [], "2": texte}), {"nom": "Alpha", "slug": "alpha"})
+    assert [bool(o.get("detail_rate")) for o in lues] == [False, True, False] and "Python" in lues[2]["description"]
+    details = {}
+    total, _ = collecte.executer_taches([("smartrecruiters", "Alpha", lambda s: lues)], {}, details)
+    assert total == 3 and details["smartrecruiters"]["erreurs"] == 1
+    assert details["smartrecruiters"]["messages"] == ["Alpha : 1 description(s) non lue(s)"]
+
+
+def test_essais_pour_les_descriptions():
+    regles = ats.session_details(requests.Session()).get_adapter("https://exemple.fr").max_retries
+    assert (regles.total, regles.connect, regles.read) == (3, 1, 1)
+    ordinaires = collecte.session().get_adapter("https://exemple.fr").max_retries
+    assert (ordinaires.total, ordinaires.connect, ordinaires.read) == (3, None, None)

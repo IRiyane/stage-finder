@@ -48,6 +48,22 @@ RE_ALTERNANCE = re.compile(r"alternan|apprenti|apprentissage|work.study|contrat 
 RE_PAS_STAGE = re.compile(r"\b(cdi|cdd|freelance|free lance|interim|independant|permanent|senior|lead(?! generation)|"
                           r"confirmee?|head of|principal|directeur|directrice|director)\b")
 RE_DEBUTANT = re.compile(r"\b(assistant|assistante|junior)\b")
+RE_AUTRE_METIER = re.compile(
+    r"ressources humaines|human resources|\brh\b|\bhr\b|recrut|recruit|talent acquisition|\bpeople\b(?! (?:track|detect|count|re-?id))|"
+    r"marketing|(?<!crystal )\bgrowth\b|"
+    r"(?<!systeme de )(?<!systemes de )(?<!protocole de )(?<!protocoles de )"
+    r"(?<!reseau de )(?<!reseaux de )"
+    r"\bcommunication\b(?! (?:embarqu|numerique|sans fil|satellit|optique|quantique|radio|par laser))|"
+    r"^stages? communications\b|communications (?:intern|manager)\b|social media|"
+    r"journaliste|journalisme|redacteur|redactrice|redaction|\bcontent\b(?! (?:recommend|based|moderation|understanding))|evenementiel|community manager|"
+    r"juridique|juriste|\blegal\b|fiscal|comptab|accounting|\bpaie\b|controle de gestion|controleur de gestion|"
+    r"controleuse de gestion|audit interne|\bm&a\b|(?<!quantitative )\bfinance intern\b|tresorerie|public affairs|affaires publiques|"
+    r"\bachats?\b|acheteu|(?<!aviation )\bcommercial(?:e|es|aux)?\b(?! aircraft)|\bsales\b|vendeu|"
+    r"(?<!optimisation des )(?<!optimisation de )(?<!prevision des )(?<!prevision de )(?<!previsions des )(?<!previsions de )"
+    r"\bventes?\b|"
+    r"business develop|customer success|assistante? de direction|office manager|chief of staff|"
+    r"product design|design graphique|graphiste"
+)
 RE_HORS_STAGE = re.compile(r"hors[- ]stages?")
 RE_DATA = re.compile(
     r"\bdata\b|donnees|machine learning|\bml\b|deep learning|\bia\b|(?<!j')\bai\b|intelligence artificielle|"
@@ -104,6 +120,10 @@ def type_contrat(titre, contrat_brut="", description=""):
 
 def est_data(titre):
     return bool(RE_DATA.search(normaliser(titre)))
+
+
+def autre_metier(titre):
+    return bool(RE_AUTRE_METIER.search(normaliser(titre)))
 
 
 def date_iso(valeur):

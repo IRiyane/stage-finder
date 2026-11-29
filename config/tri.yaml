@@ -16,6 +16,10 @@ poids:
 # Domaine : chaque compétence de coeur_ia citée par l'offre vaut 1 point, chaque compétence de coeur_data 0,5 point.
 # La note est pleine à partir de domaine_plein points. Les noms sont ceux de config/referentiel_competences.yaml.
 domaine_plein: 4
+
+# Ces deux listes servent aussi au filtre « Data / IA » : une offre dont le titre n'est pas data est gardée si elle cite au
+# moins data_par_description_min de ces compétences, dont une de coeur_ia (sauf titre RH, marketing, juridique...).
+data_par_description_min: 2
 coeur_ia:
   - Machine learning
   - Deep learning

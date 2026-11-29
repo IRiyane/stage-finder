@@ -17,7 +17,7 @@ Procédure :
 4. Lance les tests : `.venv\Scripts\python -m pytest -q` sous Windows (ou `python -m pytest -q` si le venv n'existe pas).
 5. Si un gabarit, une route ou `style.css` a changé, vérifie que chaque page de la règle R8.1 se charge sans erreur
    (avec `fastapi.testclient.TestClient` et une base temporaire via la variable `STAGE_FINDER_BASE`, jamais la vraie base).
-6. N'ouvre jamais `.env`, ni le contenu de `data/` ; tu peux seulement vérifier qu'ils ne sont pas versionnés ni copiés.
+6. N'ouvre jamais `.env`, ni le contenu de `data/` et de `candidatures/` ; tu peux seulement vérifier qu'ils ne sont pas versionnés ni copiés.
 
 Rends le rapport exactement au format de la section « Format du rapport » de `review.md` :
 - chaque problème avec son numéro de règle, son niveau, le fichier et la ligne, et une correction précise ;
