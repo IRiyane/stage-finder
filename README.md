@@ -50,13 +50,6 @@ Pour l'arrêter : Ctrl+C dans le terminal.
 Les dates de disponibilité et l'objectif de recherche par défaut sont ceux de l'auteur : adaptez les rubriques
 `disponibilite` et `classement` de `config/tri.yaml`.
 
-## Extension de préremplissage
-
-Dans Opera (`opera://extensions`) ou Chrome (`chrome://extensions`), activez le mode développeur, choisissez
-« Charger l’extension non empaquetée » et sélectionnez le dossier [extension](extension). Ouvrez ensuite
-[Mon CV](http://127.0.0.1:8000/cv), cliquez sur l’icône de l’extension puis « Importer mon profil ».
-L'envoi d'un formulaire reste manuel. Voir le [guide](docs/extension.md).
-
 ## Collecter les offres
 
 Page **Collecte**, bouton **Lancer la collecte**, ou en ligne de commande : `.venv\Scripts\python -m src.collecte`.
@@ -166,7 +159,6 @@ style, rafraîchir le navigateur (Ctrl+F5 si le style ne change pas).
 | Recherche et classement | `src/recherche.py` ; objectif, seuils, poids et titres mis en bas de liste (conseil) : `classement` dans `config/tri.yaml` |
 | Modèle E5 (téléchargement, encodage) | `src/modele.py` |
 | Aperçu à droite et raccourcis clavier | `web/static/offres.js` |
-| Extension de préremplissage | `extension/` ; profil importé et suggestions : `src/assistant_formulaire.py` |
 
 Pour ajouter une page : une fonction `@app.get("/ma-page")` dans `src/app.py`, un fichier `web/templates/ma-page.html`
 qui commence par `{% extends "base.html" %}`, et un lien dans le menu de `base.html`.

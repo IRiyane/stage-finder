@@ -10,12 +10,7 @@ Le même jour, Riyane ne garde que le site : tri des offres par Claude (`/trier`
 automatique et tâche Windows « Stage Finder - collecte » supprimés. Les notes des 29 et 30 nov. sont de l'historique.
 Le dossier local `candidatures/` reste sur le PC, toujours exclu de Git.
 
-## Extension de préremplissage
-
-Extension Manifest V3 indépendante dans `extension/`. Guide dans `docs/extension.md`.
-Stage Finder propose l’import du profil validé sur la page locale /cv et les suggestions locales facultatives
-via `src/assistant_formulaire.py`. Aucun LLM génératif. Les essais utilisent des données fictives.
-Le remplissage et l’ajout de fiches nécessitent une action explicite. L’envoi reste entièrement manuel.
+L'extension de préremplissage a aussi été retirée le 1er janv. 2027 (demande de Riyane).
 
 ## Mise à jour du 28 décembre 2026
 
@@ -30,8 +25,8 @@ demande de Riyane (score des mots-clés seul : l'ordre Pertinence tient compte d
 Le site combine désormais FTS5 et multilingual-E5-small ONNX local (`src/recherche.py`, `src/modele.py`).
 La première indexation démarre avec le serveur. Les requêtes des agrégateurs tournent entre les collectes.
 Une seule liste regroupe les offres compatibles, incertaines puis incompatibles. Le profil inclut une fin maximale.
-Priorité à la pertinence et au volume utile. Garder les annonces incomplètes. L’extension et la personnalisation
-du CV seront étudiées séparément. Aucun apprentissage des préférences ni envoi automatique.
+Priorité à la pertinence et au volume utile. Garder les annonces incomplètes. La personnalisation
+du CV sera étudiée séparément. Aucun apprentissage des préférences ni envoi automatique.
 
 Corrections après analyse par Claude Code (25 déc.) : schéma SQLite complété à chaque connexion (seul l'index texte
 dépend de `user_version`), raisons « À vérifier », avertissements et compétences manquantes réaffichés dans la liste,

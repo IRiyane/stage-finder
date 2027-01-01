@@ -20,8 +20,6 @@ Niveaux :
   les API officielles avec clé (Adzuna, Jooble, SerpApi), et la lecture des e-mails d'alerte
   de la boîte dédiée. Toute nouvelle source doit indiquer en une ligne pourquoi elle est autorisée.
 - **R1.2 — BLOQUANT — Aucune candidature automatique.** Le site ne remplit aucun formulaire externe.
-  L’extension indépendante peut préremplir les champs sélectionnés sur demande, sur un site qui le permet,
-  à partir du profil relu. Aucun envoi, clic sur « Postuler », contournement de protection ou consentement automatique.
 - **R1.3 — BLOQUANT — Pas d'appel à un LLM.** Aucun appel à une API de modèle de langage (OpenAI, Anthropic, Mistral, Gemini…).
   Les modèles d'embeddings exécutés en local (ex. `multilingual-e5-small`) sont autorisés.
 - **R1.4 — BLOQUANT — Ne jamais inventer.** Tout ce qui concerne le profil et les CV vient uniquement du CV lu ou de ce que

@@ -13,7 +13,6 @@ from fastapi.templating import Jinja2Templates
 
 from src import base, cles, collecte, recherche, regles, score
 from src.lecture_cv import lire_cv
-from src import assistant_formulaire
 from src.sources import agregateurs
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -34,7 +33,6 @@ async def demarrage(app):
 
 
 app = FastAPI(title="Stage Finder", lifespan=demarrage)
-app.post("/api/extension/libelles")(assistant_formulaire.suggestions)
 app.mount("/static", StaticFiles(directory=RACINE / "web" / "static"), name="static")
 pages = Jinja2Templates(directory=RACINE / "web" / "templates")
 
@@ -86,11 +84,7 @@ def accueil(request: Request):
 @app.get("/cv")
 def page_cv(request: Request, enregistre: int = 0):
     profil = base.profil_actuel()
-    return pages.TemplateResponse(request, "cv.html", {
-        "profil": profil, "enregistre": enregistre,
-        "brouillon": assistant_formulaire.brouillon(profil) if (
-            profil and request.headers.get("host") == "127.0.0.1:8000") else None,
-    }, headers={"Cache-Control": "no-store"})
+    return pages.TemplateResponse(request, "cv.html", {"profil": profil, "enregistre": enregistre})
 
 
 @app.post("/cv")
