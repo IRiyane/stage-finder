@@ -2,7 +2,7 @@
 
 Site local (FastAPI + SQLite + gabarits Jinja) qui lit le CV de Riyane, collecte des offres de stage data / IA en France
 et les affiche avec filtres et tri. Tout tourne sur son PC Windows ; il modifie le code lui-même dans VS Code.
-Le README décrit l'installation et indique quel fichier modifier pour chaque page.
+`docs/guide.md` décrit l'installation et indique quel fichier modifier pour chaque page.
 L'état du projet, les décisions prises, les problèmes connus et les prochaines étapes sont dans `docs/passation.md` :
 le lire en début de session et le mettre à jour à la fin de chaque étape.
 

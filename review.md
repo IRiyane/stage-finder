@@ -170,9 +170,9 @@ Niveaux :
 
 ## 11. Documentation et livraison
 
-- **R11.1 — IMPORTANT** — Le tableau « Modifier le site » du README est à jour quand une page ou un fichier est ajouté.
+- **R11.1 — IMPORTANT** — Le tableau « Modifier le site » de `docs/guide.md` est à jour quand une page ou un fichier est ajouté.
 - **R11.2 — IMPORTANT** — `CHAMPS` dans `src/cles.py` est à jour quand une clé est ajoutée (avec le lien pour l'obtenir).
-- **R11.3 — IMPORTANT** — La liste des étapes du README reflète l'avancement réel.
+- **R11.3 — IMPORTANT** — La liste des étapes de `docs/guide.md` reflète l'avancement réel.
 - **R11.4 — BLOQUANT** — Un zip livré exclut `data/`, `candidatures/`, `.env`, `.venv/`, `__pycache__/`, `.pytest_cache/` ;
   `.gitignore` contient ces mêmes entrées.
 
