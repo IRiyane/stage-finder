@@ -3,6 +3,8 @@
 Site local (FastAPI + SQLite + gabarits Jinja) qui lit le CV de Riyane, collecte des offres de stage data / IA en France
 et les affiche avec filtres et tri. Tout tourne sur son PC Windows ; il modifie le code lui-même dans VS Code.
 Le README décrit l'installation et indique quel fichier modifier pour chaque page.
+L'état du projet, les décisions prises, les problèmes connus et les prochaines étapes sont dans `docs/passation.md` :
+le lire en début de session et le mettre à jour à la fin de chaque étape.
 
 ## Règles absolues (détail complet dans review.md)
 
@@ -11,7 +13,7 @@ Le README décrit l'installation et indique quel fichier modifier pour chaque pa
 - Aucune candidature automatique.
 - Aucun appel à un LLM dans le code du site.
 - Ne jamais inventer de compétence, d'outil ou de chiffre dans un profil ou un CV.
-- `data/` et `.env` sont privés : jamais lus pour les afficher, jamais copiés, jamais envoyés.
+- `data/` et `.env` sont privés : jamais versionnés, jamais publiés, jamais envoyés à un autre service.
 - Répondre en français, de façon courte et directe.
 
 ## Commandes

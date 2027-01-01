@@ -27,8 +27,11 @@
           {% endfor %}
         </select>
       </label>
-      <label>Date de début
+      <label>Disponible dès le
         <input type="date" name="debut" value="{{ c.debut or '' }}">
+      </label>
+      <label>Fin au plus tard
+        <input type="date" name="fin_max" value="{{ c.get('fin_max', disponibilite().fin_max) or '' }}">
       </label>
       <label>Durée minimale (mois)
         <input type="number" name="duree_min_mois" min="1" max="12" value="{{ c.duree_min_mois or '' }}">

@@ -4,6 +4,40 @@
 # Écart accepté (en mois) entre la date de début de l'offre et celle du profil avant d'afficher un avertissement.
 tolerance_debut_mois: 1
 
+# Classement « Pertinence » de la page Offres (src/recherche.py). Poids choisis à la main, non évalués sur les offres réelles.
+classement:
+  # Ce que le modèle E5 compare aux offres, complété par tes compétences et tes titres de projets (part_profil).
+  objectif: "Data science, machine learning, IA générative, LLM"
+  # Un de ces mots dans le titre (sans accents, mot entier) : l'offre reste visible mais passe en bas de la liste.
+  titres_en_bas: [consultant, consultante, consultants, consulting, consultance, conseil, gouvernance, governance, strategie, strategy, strategique]
+  part_profil: 0.45
+  # Voisins E5 gardés : écart à la moyenne des offres (en écarts-types) et nombre maximal.
+  seuil_rappel: 1.6
+  rappels_max: 80
+  seuil_voisin: 1.8
+  voisins_max: 50
+  poids:
+    zone: 5
+    bac4: 6
+    duree: 6
+    domaine: 12
+    mots_cherches: 50
+    voisins: 33
+    # Part du score de mots-clés conservée quand une recherche est saisie.
+    score_avec_recherche: 0.4
+    # Retiré par cran : 1 = à vérifier, 2 = incompatible.
+    incompatible: 300
+    # Retiré aux titres de la liste titres_en_bas.
+    titre_en_bas: 1000
+
+# Valeurs utilisées quand le profil validé ne les précise pas (classement Compatible / À vérifier / Incompatible).
+# fin_max vide dans le formulaire du CV = pas de date de fin limite.
+disponibilite:
+  debut: "2027-04-13"
+  fin_max: "2027-09-05"
+  duree_min_mois: 4
+  duree_max_mois: 5
+
 # Répartition du score sur 100 :
 # - domaine : à quel point l'offre parle d'IA et de data (compétences des listes coeur_ia et coeur_data qu'elle cite) ;
 # - competences : tes compétences validées que l'offre demande ;

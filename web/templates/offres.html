@@ -6,7 +6,12 @@
 <form class="carte filtres" method="get" action="/offres">
   <input type="hidden" name="f" value="1">
   {% if filtres.entreprise %}<input type="hidden" name="entreprise" value="{{ filtres.entreprise }}">{% endif %}
-  <input type="text" name="q" value="{{ filtres.q }}" placeholder="Rechercher (titre, entreprise, description)">
+  <input type="text" name="q" value="{{ filtres.q }}" maxlength="300" aria-label="Recherche" placeholder="Poste, mission, entreprise…">
+  <button class="bouton" type="submit">Rechercher</button>
+  <a class="bouton secondaire" href="/offres">Réinitialiser</a>
+  <details class="options" {{ "open" if filtres.zone or filtres.statut or filtres.duree or filtres.nouvelles or filtres.niveau == 'bac45' or not filtres.stage or not filtres.data or filtres.tri != 'pertinence' }}>
+  <summary>Filtres et tri</summary>
+  <div class="filtres">
   <select name="zone">
     <option value="">Toute zone</option>
     <option value="Île-de-France" {{ "selected" if filtres.zone == "Île-de-France" }}>Île-de-France</option>
@@ -25,7 +30,7 @@
     {% for d in durees %}<option value="{{ d }}" {{ "selected" if filtres.duree == d }}>{{ d }} mois</option>{% endfor %}
   </select>
   <select name="tri">
-    <option value="pertinence" {{ "selected" if filtres.tri == "pertinence" }}>Pertinence (score)</option>
+    <option value="pertinence" {{ "selected" if filtres.tri == "pertinence" }}>Pertinence et disponibilités</option>
     <option value="recent" {{ "selected" if filtres.tri == "recent" }}>Plus récentes</option>
     <option value="nouveau" {{ "selected" if filtres.tri == "nouveau" }}>Vues en premier récemment</option>
     <option value="entreprise" {{ "selected" if filtres.tri == "entreprise" }}>Entreprise (A → Z)</option>
@@ -34,22 +39,23 @@
   <label class="case"><input type="checkbox" name="stage" value="1" {{ "checked" if filtres.stage }}> Stages seulement</label>
   <label class="case"><input type="checkbox" name="data" value="1" {{ "checked" if filtres.data }}> Data / IA seulement</label>
   <label class="case"><input type="checkbox" name="nouvelles" value="1" {{ "checked" if filtres.nouvelles }}> Nouvelles</label>
-  <button class="bouton" type="submit">Filtrer</button>
-  <a class="bouton secondaire" href="/offres">Réinitialiser</a>
+  <button class="bouton secondaire" type="submit">Appliquer</button>
+  </div>
+  </details>
 </form>
 
-<p class="discret">Bac+4 : les stages de fin d'études et ceux réservés aux M2 sont masqués. Durée : les offres qui ne précisent pas leur durée restent affichées.</p>
 {% if filtres.entreprise %}
 <p class="filtre-actif">Entreprise : <strong>{{ filtres.entreprise }}</strong>
   <a class="bouton secondaire" href="{{ sans_entreprise }}">✕ Toutes les entreprises</a></p>
 {% endif %}
-<p class="discret"><strong>{{ total }}</strong> offres affichées · base : {{ stats.total }} offres, {{ stats.stages }} stages, {{ stats.stages_data }} stages data/IA</p>
+<p class="discret"><strong>{{ total }}</strong> offres · {{ moteur }}</p>
 
 {% if not offres %}
 <section class="carte">
   <p>Aucune offre ne correspond. {% if not stats.total %}<a href="/collecte">Lance une collecte</a> pour remplir la base.{% endif %}</p>
 </section>
 {% else %}
+<div class="resultats">
 <div class="liste-offres">
   {% for o in offres %}
   <article class="offre" id="o-{{ o.id }}">
@@ -62,6 +68,9 @@
         </form>
         {% if debut_dernier and o.premiere_vue >= debut_dernier %}<span class="badge nouveau">NOUVEAU</span>{% endif %}
         {% if o.score is not none %}<span class="badge score" title="contenu IA / data {{ o.detail_score.domaine | default('?') }} · compétences {{ o.detail_score.competences }} · titre {{ o.detail_score.titre }}{% if o.detail_score.courte %} · description courte{% endif %}">{{ o.score }} / 100</span>{% endif %}
+        {% if o.type_contrat and o.type_contrat.startswith("stage") %}
+        <span class="badge compat-{{ o.compat }}">{{ ["Compatible", "À vérifier", "Incompatible"][o.compat] }}</span>
+        {% endif %}
       </span>
     </div>
     <div class="offre-infos">
@@ -70,14 +79,19 @@
       · <span class="badge zone-{{ 'idf' if o.zone == 'Île-de-France' else 'fr' if o.zone == 'France' else 'autre' }}">{{ o.zone }}</span>
       {% if o.type_contrat == "stage ?" %}<span class="badge attention">stage à confirmer</span>{% endif %}
       {% if o.duree_min %}· {{ o.duree_min }}{% if o.duree_max != o.duree_min %} à {{ o.duree_max }}{% endif %} mois{% endif %}
+      {% if o.date_debut %}· {{ o.jour_debut or "" }} {{ o.date_debut | mois_fr }}{% endif %}
+      {% if o.ouvert_m1 %}· Bac+4 / césure{% endif %}
       {% if o.esn %}<span class="badge">ESN</span>{% endif %}
     </div>
-    {% if o.exclusion or o.avertissements or o.peut_etre_fermee %}
+    {% if o.exclusion or o.peut_etre_fermee or o.avertissements %}
     <div class="offre-regles">
       {% if o.exclusion %}<span class="badge ecartee">écartée : {{ o.exclusion }}{% if o.repechee %} (repêchée){% endif %}</span>{% endif %}
       {% if o.peut_etre_fermee %}<span class="badge ecartee">peut-être fermée</span>{% endif %}
       {% for a in o.avertissements %}<span class="badge attention">{{ a }}</span>{% endfor %}
     </div>
+    {% endif %}
+    {% if o.a_verifier and o.type_contrat.startswith("stage") %}
+    <div class="offre-pied discret">À vérifier : {{ o.a_verifier | join(", ") }}</div>
     {% endif %}
     {% if o.competences_manquantes %}
     <div class="offre-pied discret">Compétences demandées absentes de ton profil : {{ o.competences_manquantes | join(", ") }}</div>
@@ -89,6 +103,14 @@
   </article>
   {% endfor %}
 </div>
+<aside class="carte apercu" hidden aria-label="Aperçu de l'offre">
+  <a class="discret" id="fiche">Fiche complète ↗</a>
+  <h2></h2>
+  <p class="discret">J / K pour parcourir · S pour suivre · O pour ouvrir l’annonce</p>
+  <div class="description"></div>
+</aside>
+</div>
+<script defer src="{{ url_for('static', path='offres.js') }}"></script>
 
 {% if pages_total > 1 %}
 <nav class="pagination">

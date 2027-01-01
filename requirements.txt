@@ -9,3 +9,6 @@ httpx
 requests
 cryptography
 keyring
+numpy
+onnxruntime
+tokenizers>=0.21,<0.23

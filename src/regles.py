@@ -1,4 +1,7 @@
 import json
+import calendar
+import hashlib
+from datetime import date
 import re
 import unicodedata
 from pathlib import Path
@@ -19,16 +22,20 @@ RE_DATE = re.compile(
     r"|\b\d{1,2}/(\d{1,2})/(20\d\d)\b|\b(\d{1,2})/(20\d\d)\b|\b(20\d\d)-(\d{2})\b"
 )
 RE_MOT_DEBUT = re.compile(
-    r"\bdebut\b|\bdes (?:le )?(?=\d|[a-z]+\.? 20\d\d)|\ba (?:partir|compter) d[eu]\b|\bstart(?:ing| date)?\b"
+    r"\bdebut\b|\bdes (?:le )?(?=\d|[a-z]+\.? 20\d\d)|\ba (?:partir|compter) (?:d[eu]\b|d')|\bstart(?:ing| date)?\b"
     r"|\bcommencant\b|\bdemarrage\b|\bprise de poste\b"
 )
 RE_DUREE = re.compile(
     r"\b(?:duree|duration|stage|internship|periode|pendant|pour)\b[^.\n]{0,40}?"
-    r"\b(\d{1,2})\s*(?:(?:a|-|ou|to)\s*(\d{1,2})\s*)?(?:mois|months?)\b"
+    r"\b(\d{1,2})\s*(?:(?:a|-|ou|to|/)\s*(\d{1,2})\s*)?(?:mois|months?)\b"
     r"|\b(\d{1,2})(?:\s*(?:a|-|to)\s*(\d{1,2}))?[\s-]*(?:mois|months?)\s+(?:de\s+)?(?:stage|internship)\b"
 )
 RE_M2 = re.compile(
-    r"etudiant(?:\(e\)|e)?s? en (?:m2|master 2|master ii|derniere annee|2(?:e|eme|nde) annee de master)"
+    r"etudiant(?:\(e\)|e)?s? en (?:m2|master 2|master ii|derniere annee|2(?:e|eme|nde) annee de master)\b"
+    r"|\b(?:master ii|m2|master 2) (?:exige[e]?|requis[e]?|minimum|obligatoire|uniquement)\b"
+    # « Bac+5 » seul : pas dans une fourchette (bac+3 à bac+5) ni un diplôme en préparation.
+    r"|(?<!a )(?<!ou )(?<!- )(?<!/)(?<!/ )\bbac ?\+ ?5 (?:exige[e]?|requis[e]?|obligatoire|uniquement)\b"
+    r"(?![^.\n]{0,30}\ben (?:cours|preparation))"
     r"|\b(?:m2|master 2) (?:uniquement|exclusivement|obligatoire)"
     r"|(?:uniquement|exclusivement|reserve(?:e|s|es)?) (?:aux|a des|pour des|pour les) (?:etudiants? (?:en |de )?)?"
     r"(?:m2|master 2)\b|final[- ]year (?:master'?s? )?students?|last year of (?:a |your )?master"
@@ -37,10 +44,12 @@ RE_OUVERT_M1 = re.compile(
     r"\bm1\b|\bmaster 1\b|bac ?\+ ?4|\b4 ?(?:e|eme|ieme) annee|premiere annee de master|cesure|gap year"
 )
 RE_FIN_ETUDES = re.compile(
-    r"fin d.etudes|\bpfe\b|end[- ]of[- ]studies|final[- ]year intern|graduation intern|fin de cursus"
+    r"fin d.etudes?\b|\bpfe\b|end[- ]of[- ]studies|final[- ]year intern|graduation intern|fin de cursus"
 )
 RE_BAC5_PREP = re.compile(
     r"bac ?\+ ?5 en (?:cours|preparation)"
+    r"|(?:preparation d'un|en (?:cours de )?formation|preparez un diplome|preparant un|en cours de)"
+    r" (?:de )?bac ?\+ ?5"
     r"|(?:en cours de|preparant un|preparez un|prepares un) (?:bac ?\+ ?5|master|diplome d.ingenieur)"
 )
 RE_NIVEAU_CITE = re.compile(
@@ -63,16 +72,16 @@ def mois_iso(correspondance):
     return f"{annee}-{mois:02d}" if 1 <= mois <= 12 else None
 
 
-def date_debut(titre, texte):
+def debut_trouve(titre, texte):
     trouvee = RE_DATE.search(titre)
     if trouvee:
-        return mois_iso(trouvee)
+        return trouvee
     for mot in RE_MOT_DEBUT.finditer(texte):
         suite = sans_points_de_mois(texte[mot.end():mot.end() + 60])
         fenetre = re.match(r"[^.\n]{0,50}", suite).group(0)
         trouvee = RE_DATE.search(fenetre)
         if trouvee:
-            return mois_iso(trouvee)
+            return trouvee
     return None
 
 
@@ -80,13 +89,22 @@ def duree(texte):
     for d in RE_DUREE.finditer(texte):
         mini = int(d.group(1) or d.group(3))
         maxi = int(d.group(2) or d.group(4) or mini)
+        if not (d.group(2) or d.group(4)):
+            if re.search(r"(?:minimum|au moins|at least)\s*(?:de )?\d+\s*(?:mois|months?)", d.group()) or re.match(
+                    r"\s*(?:minimum|min\b|au moins)", texte[d.end():]):
+                maxi = 12
+            if re.search(r"(?:maximum|jusqu.a|up to)\s*(?:de )?\d+\s*(?:mois|months?)", d.group()) or re.match(
+                    r"\s*(?:maximum|max\b|au plus)", texte[d.end():]):
+                mini = 1
         if 1 <= mini <= maxi <= 12:
             return mini, maxi
     return None, None
 
 
 def niveau(texte):
-    m2, fin_etudes = RE_M2.search(texte), RE_FIN_ETUDES.search(texte)
+    en_preparation = RE_BAC5_PREP.search(texte)
+    m2 = next((m for m in RE_M2.finditer(texte) if not (en_preparation and m.group().startswith("bac"))), None)
+    fin_etudes = RE_FIN_ETUDES.search(texte)
     ouvert = (m2 or fin_etudes) and RE_OUVERT_M1.search(texte)
     if m2 and not ouvert:
         return "réservé aux M2", None
@@ -94,7 +112,7 @@ def niveau(texte):
         if ouvert:
             return None, "fin d'études ou césure"
         return "stage de fin d'études", None
-    if RE_BAC5_PREP.search(texte):
+    if en_preparation:
         return None, "bac+5 en préparation"
     if not RE_NIVEAU_CITE.search(texte):
         return None, "niveau non précisé"
@@ -111,12 +129,88 @@ def en_ascii(texte):
 
 
 def analyser(titre, description, index=None):
-    titre = sans_points_de_mois(en_ascii(titre or ""))
-    texte = titre + "\n" + en_ascii((description or "").replace("\n", " . "))
+    titre = sans_points_de_mois(en_ascii((titre or "").replace("–", "-").replace("—", "-")))
+    description = (description or "").replace("–", "-").replace("—", "-")
+    texte = titre + "\n" + en_ascii(description.replace("\n", " . "))
     exclusion, avertissement = niveau(texte)
     mini, maxi = duree(texte)
+    debut = debut_trouve(titre, texte)
+    mois = mois_iso(debut) if debut else None
+    jour = None
+    if mois:
+        precis = re.match(r"(\d{1,2})(?:er)?(?: |/\d{1,2}/)", debut.group())
+        iso = re.search(r"20\d\d-\d\d-(\d\d)", debut.string[debut.start():debut.end()+3])
+        if precis or iso:
+            jour = int((precis or iso).group(1))
+            if not 1 <= jour <= calendar.monthrange(int(mois[:4]), int(mois[5:]))[1]:
+                jour = None
+    flexible = r"[^.;\n]{0,28}(?<!non )(?<!pas )\b(?:negociable|flexible|adaptable|modulable|ajustable)"
+    souple = bool(re.search(r"(?:duree|mois|duration|months?)" + flexible, texte))
+    debut_souple = bool(re.search(r"(?:debut|start date)" + flexible, texte))
+    au_plus_tot = bool(mois and re.search(
+        r"(?:a partir d[eu']|a compter d[eu']|starting from)\s*" + re.escape(debut.group()), texte))
     return {"exclusion": exclusion, "niveau": avertissement, "duree_min": mini, "duree_max": maxi,
-            "date_debut": date_debut(titre, texte), "competences": competences_demandees(texte, index or {})}
+            "jour_debut": jour, "souple": int(souple) + 2 * int(debut_souple) + 4 * int(au_plus_tot),
+            "ouvert_m1": int(bool(RE_OUVERT_M1.search(texte))),
+            "date_debut": mois, "competences": competences_demandees(texte, index or {})}
+
+
+def ajouter_mois(debut, mois):
+    annee, m = divmod(debut.month - 1 + mois, 12)
+    annee += debut.year
+    return date(annee, m + 1, min(debut.day, calendar.monthrange(annee, m + 1)[1]))
+
+
+def disponibilite():
+    return lire_config("tri.yaml")["disponibilite"]
+
+
+def compatibilite(o, criteres, defaut=None):
+    """0 compatible, 1 à vérifier, 2 incompatible. Une date au mois reste un intervalle."""
+    if o.get("exclusion") or o.get("zone") == "étranger":
+        return 2
+    defaut = defaut or disponibilite()
+    mini = criteres.get("duree_min_mois") or defaut["duree_min_mois"]
+    maxi = criteres.get("duree_max_mois") or defaut["duree_max_mois"]
+    duree = max(mini, o.get("duree_min") or mini)
+    souple = o.get("souple") or 0
+    incertain = 1 if souple & 1 else 2
+    if duree > min(maxi, o.get("duree_max") or maxi):
+        return incertain
+    try:
+        disponible = date.fromisoformat(criteres.get("debut") or defaut["debut"])
+        fin = date.fromisoformat(criteres.get("fin_max", defaut["fin_max"]) or "9999-12-31")
+        mois = o.get("date_debut")
+        premier = date.fromisoformat(mois + "-01") if mois else disponible
+        dernier = premier.replace(day=calendar.monthrange(premier.year, premier.month)[1])
+        if o.get("jour_debut"):
+            premier = dernier = premier.replace(day=o["jour_debut"])
+        if ajouter_mois(disponible, duree) > fin:
+            return incertain
+        if dernier < disponible and souple & 4:
+            return 1
+        if dernier < disponible or ajouter_mois(max(disponible, premier), duree) > fin:
+            return 1 if souple & 2 else 2
+        if not mois or premier < disponible or ajouter_mois(dernier, duree) > fin:
+            return 1
+    except (ValueError, OverflowError):
+        return 1
+    return 0 if (o.get("ouvert_m1") and o.get("duree_min") and o.get("type_contrat") == "stage"
+                 and o.get("zone") in ("France", "Île-de-France")) else 1
+
+
+def a_verifier(o):
+    """Ce qui manque à une offre classée « À vérifier »."""
+    liste = []
+    if not o.get("duree_min"):
+        liste.append("durée non précisée")
+    if not o.get("date_debut"):
+        liste.append("début non précisé")
+    elif not o.get("jour_debut"):
+        liste.append("jour de début non précisé")
+    if not o.get("ouvert_m1"):
+        liste.append("Bac+4 non mentionné")
+    return liste or ["dates à confirmer"]
 
 
 def mois_fr(valeur):
@@ -219,9 +313,17 @@ def reanalyser():
     ia, data = coeurs()
     minimum = lire_config("tri.yaml").get("data_par_description_min") or 2
     analyses = []
+    version = hashlib.sha256()
+    for fichier in [Path(__file__), *[RACINE / "config" / f for f in
+                                   ("tri.yaml", "referentiel_competences.yaml", "esn.yaml")]]:
+        version.update(fichier.read_bytes())
     for o in base.textes_offres():
+        empreinte = version.copy()
+        empreinte.update(json.dumps([o["titre"], o["entreprise"], o["description"]], ensure_ascii=False).encode())
+        if o["empreinte"] == empreinte.hexdigest():
+            continue
         analyse = analyser(o["titre"], o["description"], index)
-        analyse.update(id=o["id"], esn=int(est_esn(o["entreprise"], esn)),
+        analyse.update(id=o["id"], empreinte=empreinte.hexdigest(), esn=int(est_esn(o["entreprise"], esn)),
                        est_data=int(est_data(o["titre"]) or data_par_description(o["titre"], analyse["competences"], ia, data,
                                                                               minimum)),
                        competences=json.dumps(analyse["competences"], ensure_ascii=False))

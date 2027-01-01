@@ -9,6 +9,11 @@ RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_DATA = RACINE / "data"
 
 SCHEMA = """
+create table if not exists vecteurs (
+    offre_id_e5 text primary key,
+    version text not null,
+    vecteur blob not null
+);
 create table if not exists profils (
     id integer primary key autoincrement,
     cree_le text not null,
@@ -68,13 +73,13 @@ COLONNES = ["id", "source", "entreprise", "titre", "lieu", "pays", "zone", "url"
             "description", "contrat_brut", "type_contrat", "est_data", "cle"]
 MISE_A_JOUR = {"description": "coalesce(nullif(?, ''), description)", "est_data": "max(coalesce(est_data, 0), ?)"}
 COLONNES_ANALYSE = {"exclusion": "text", "niveau": "text", "duree_min": "integer", "duree_max": "integer",
+                    "jour_debut": "integer", "ouvert_m1": "integer", "souple": "integer", "empreinte": "text",
                     "date_debut": "text", "competences": "text", "esn": "integer"}
 COLONNES_SCORE = {"score": "integer", "score_detail": "text"}
 DUREES = [4, 5, 6]
 STATUTS = ["suivie", "postulée", "masquée"]
 RANG_SUIVI = {"postulée": 0, "suivie": 1, "masquée": 2}
 MEME_GROUPE = ("o2.cle = offres.cle and (o2.type_contrat like 'stage%') = (offres.type_contrat like 'stage%')")
-VUE_GROUPE = f"(select max(o2.derniere_vue) from offres o2 where {MEME_GROUPE})"
 VUE_SOURCE = f"(select max(o2.derniere_vue) from offres o2 where {MEME_GROUPE} and o2.source = offres.source)"
 SELECT_GROUPE = ("select offres.id, source, cle, type_contrat, derniere_vue, "
                  "length(coalesce(description, '')) as taille, "
@@ -110,6 +115,42 @@ def connexion():
             con.execute(f"alter table offres add column {nom} {type_sql}")
     if "enregistree" not in {ligne[1] for ligne in con.execute("pragma table_info(suivi)")}:
         con.execute("alter table suivi add column enregistree integer not null default 0")
+    migrer_statuts(con)
+    if con.execute("pragma user_version").fetchone()[0] < 2:
+        creer_index_texte(con)
+    return con
+
+
+def creer_index_texte(con):
+    con.executescript("""
+        begin immediate;
+        create virtual table if not exists recherche using fts5(
+            titre, entreprise, description, content='offres', tokenize='unicode61 remove_diacritics 2');
+        insert into recherche(recherche) values('rebuild');
+        create trigger if not exists recherche_ajout after insert on offres begin
+            insert into recherche(rowid,titre,entreprise,description)
+            values(new.rowid,new.titre,new.entreprise,new.description);
+        end;
+        create trigger if not exists recherche_retrait after delete on offres begin
+            insert into recherche(recherche,rowid,titre,entreprise,description)
+            values('delete',old.rowid,old.titre,old.entreprise,old.description);
+            delete from vecteurs where offre_id_e5=old.id;
+        end;
+        create trigger if not exists recherche_changement after update of titre,entreprise,description on offres
+        when old.titre is not new.titre or old.entreprise is not new.entreprise or old.description is not new.description
+        begin
+            insert into recherche(recherche,rowid,titre,entreprise,description)
+            values('delete',old.rowid,old.titre,old.entreprise,old.description);
+            insert into recherche(rowid,titre,entreprise,description)
+            values(new.rowid,new.titre,new.entreprise,new.description);
+            delete from vecteurs where offre_id_e5=old.id;
+        end;
+        pragma user_version=2;
+        commit;
+    """)
+
+
+def migrer_statuts(con):
     connus = ", ".join("?" * len(STATUTS))
     if con.execute(f"select 1 from suivi where statut not in ({connus}) or (statut is null and enregistree = 1) "
                    "limit 1", STATUTS).fetchone():
@@ -118,7 +159,6 @@ def connexion():
                 con.execute("update suivi set statut = ?, enregistree = 0 where statut = ?", (nouveau, ancien))
             con.execute(f"update suivi set statut = null where statut not in ({connus})", STATUTS)
             con.execute("update suivi set statut = 'suivie', enregistree = 0 where statut is null and enregistree = 1")
-    return con
 
 
 def maintenant():
@@ -209,7 +249,7 @@ def regrouper_offre(con, offre_id):
 def textes_offres():
     with connexion() as con:
         return [dict(l) for l in con.execute(
-            "select id, titre, entreprise, description, competences from offres where type_contrat like 'stage%'")]
+            "select id, titre, entreprise, description, competences, empreinte from offres where type_contrat like 'stage%'")]
 
 
 def enregistrer_analyses(analyses):
@@ -253,12 +293,11 @@ TRIS = {
     "entreprise": "lower(entreprise), lower(titre)",
     "titre": "lower(titre)",
 }
-TRIS["pertinence"] = "coalesce(score, -1) desc, " + TRIS["recent"]
 
 
 def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, tri="recent",
                     page=1, par_page=50, jours=30, ecartees=False, statut="", duree=None, entreprise=""):
-    conditions, valeurs = ["doublon = 0", f"{VUE_GROUPE} >= datetime('now', 'localtime', ?)"], [f"-{jours} days"]
+    conditions, valeurs = ["doublon = 0"], []
     if not ecartees and statut not in STATUTS:
         conditions.append("(exclusion is null or coalesce(suivi.repechee, 0) = 1)")
     if statut in STATUTS:
@@ -274,38 +313,37 @@ def chercher_offres(texte="", zone="", stage=True, data=True, nouvelles=False, t
         valeurs += [duree, duree]
     if stage:
         conditions.append("type_contrat like 'stage%'")
-    if data:
-        conditions.append("est_data = 1")
     if zone == "Île-de-France":
         conditions.append("zone = 'Île-de-France'")
     elif zone == "France":
         conditions.append("zone in ('Île-de-France', 'France')")
     if nouvelles:
         conditions.append("premiere_vue >= (select coalesce(max(debut), '') from lancements where statut != 'en cours')")
-    for mot in texte.split():
-        conditions.append("(titre like ? or entreprise like ? or description like ?)")
-        valeurs += [f"%{mot}%"] * 3
-    ou = " and ".join(conditions)
-    jointure = "offres left join suivi on suivi.offre_id = offres.id"
+    from src import recherche
+    profil = (profil_actuel() or {}) if texte.strip() or tri == "pertinence" else {}
     with connexion() as con:
+        ordre = TRIS.get(tri, TRIS["recent"])
+        if texte.strip() or tri == "pertinence" or (data and con.execute("select 1 from vecteurs limit 1").fetchone()):
+            ordre = recherche.preparer(con, profil, texte, data, conditions, tri, ordre)
+        elif data:
+            conditions.append("est_data = 1")
+        conditions.append(f"(derniere_vue >= ? or exists (select 1 from offres o2 where {MEME_GROUPE} "
+                          "and o2.derniere_vue >= ?))")
+        seuil = con.execute("select strftime('%Y-%m-%dT%H:%M:%S','now','localtime',?)", (f"-{jours} days",)).fetchone()[0]
+        valeurs += [seuil, seuil]
+        ou = " and ".join(conditions)
+        jointure = "offres left join suivi on suivi.offre_id = offres.id"
         total = con.execute(f"select count(*) from {jointure} where {ou}", valeurs).fetchone()[0]
         lignes = con.execute(
             f"select id, cle, source, entreprise, titre, lieu, zone, url, date_publication, type_contrat, est_data, "
             f"premiere_vue, {', '.join(COLONNES_ANALYSE | COLONNES_SCORE)}, suivi.statut, suivi.repechee, "
-            f"{PEUT_ETRE_FERMEE} from {jointure} where {ou} order by {TRIS.get(tri, TRIS['recent'])} limit ? offset ?",
+            f"{PEUT_ETRE_FERMEE} from {jointure} where {ou} order by {ordre}, offres.id limit ? offset ?",
             valeurs_fermee() + valeurs + [par_page, (page - 1) * par_page]).fetchall()
     return total, [dict(l) for l in lignes]
 
 
 def groupe(offre):
     return offre["cle"], (offre["type_contrat"] or "").startswith("stage")
-
-
-def groupes_recents(ids, jours=30):
-    with connexion() as con:
-        lignes = con.execute("select id, cle, type_contrat from offres where derniere_vue >= datetime('now', 'localtime', ?)",
-                             (f"-{jours} days",)).fetchall()
-    return {groupe(l) for l in lignes if l["id"] in ids and not l["cle"].startswith("|")}
 
 
 def debut_dernier_lancement():

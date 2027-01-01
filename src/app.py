@@ -1,5 +1,7 @@
 import json
 import re
+import threading
+from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urlencode
@@ -9,15 +11,30 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src import base, cles, collecte, regles, score
+from src import base, cles, collecte, recherche, regles, score
 from src.lecture_cv import lire_cv
+from src import assistant_formulaire
 from src.sources import agregateurs
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_CV = base.DOSSIER_DATA / "cv"
 TAILLE_MAX_CV = 10 * 1024 * 1024
 
-app = FastAPI(title="Stage Finder")
+def actualiser():
+    if regles.reanalyser():
+        score.recalculer()
+    recherche.indexer()
+
+
+@asynccontextmanager
+async def demarrage(app):
+    base.connexion().close()
+    threading.Thread(target=actualiser, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Stage Finder", lifespan=demarrage)
+app.post("/api/extension/libelles")(assistant_formulaire.suggestions)
 app.mount("/static", StaticFiles(directory=RACINE / "web" / "static"), name="static")
 pages = Jinja2Templates(directory=RACINE / "web" / "templates")
 
@@ -30,10 +47,14 @@ def date_fr(valeur):
 
 
 def date_valide(valeur):
-    return valeur if re.fullmatch(r"\d{4}-\d{2}-\d{2}", valeur) else None
+    try:
+        return date.fromisoformat(valeur).isoformat() if len(valeur) == 10 else None
+    except ValueError:
+        return None
 
 
 pages.env.filters["date_fr"] = date_fr
+pages.env.globals["disponibilite"] = regles.disponibilite
 pages.env.filters["mois_fr"] = regles.mois_fr
 
 
@@ -42,7 +63,10 @@ def completer(offres):
     criteres = profil.get("criteres") or {}
     miennes = {c.lower() for c in profil.get("competences") or []}
     tolerance = regles.tolerance_debut()
+    defaut = regles.disponibilite()
     for o in offres:
+        o["compat"] = regles.compatibilite(o, criteres, defaut)
+        o["a_verifier"] = regles.a_verifier(o) if o["compat"] == 1 else []
         o["avertissements"] = regles.avertissements(o, criteres, tolerance)
         demandees = json.loads(o.get("competences") or "[]")
         o["competences_trouvees"] = [c for c in demandees if c.lower() in miennes]
@@ -61,7 +85,12 @@ def accueil(request: Request):
 
 @app.get("/cv")
 def page_cv(request: Request, enregistre: int = 0):
-    return pages.TemplateResponse(request, "cv.html", {"profil": base.profil_actuel(), "enregistre": enregistre})
+    profil = base.profil_actuel()
+    return pages.TemplateResponse(request, "cv.html", {
+        "profil": profil, "enregistre": enregistre,
+        "brouillon": assistant_formulaire.brouillon(profil) if (
+            profil and request.headers.get("host") == "127.0.0.1:8000") else None,
+    }, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/cv")
@@ -106,6 +135,7 @@ def valider(
     autres: str = Form(default=""),
     type_contrat: str = Form(default="stage"),
     debut: str = Form(default=""),
+    fin_max: str = Form(default=""),
     duree_min_mois: str = Form(default=""),
     duree_max_mois: str = Form(default=""),
     niveau: str = Form(default=""),
@@ -119,6 +149,7 @@ def valider(
     criteres = {
         "type_contrat": type_contrat,
         "debut": date_valide(debut),
+        "fin_max": date_valide(fin_max),
         "duree_min_mois": int(duree_min_mois) if re.fullmatch(r"[0-9]{1,2}", duree_min_mois) else None,
         "duree_max_mois": int(duree_max_mois) if re.fullmatch(r"[0-9]{1,2}", duree_max_mois) else None,
         "niveau": niveau or None,
@@ -165,7 +196,7 @@ def api_collecte():
 def page_offres(request: Request, q: str = "", zone: str = "", stage: str = "", data: str = "",
                 nouvelles: str = "", tri: str = "", page: int = 1, f: str = "", niveau: str = "",
                 duree: str = "", statut: str = "", entreprise: str = ""):
-    tri = tri or ("pertinence" if base.profil_actuel() else "recent")
+    tri = tri or ("pertinence" if q.strip() or base.profil_actuel() else "recent")
     entreprise = entreprise.strip()
     filtres = {"q": q, "zone": zone, "tri": tri,
                "stage": bool(stage) if f else True, "data": bool(data) if f else True, "nouvelles": bool(nouvelles),
@@ -176,13 +207,20 @@ def page_offres(request: Request, q: str = "", zone: str = "", stage: str = "", 
                                          statut=statut, duree=filtres["duree"], entreprise=entreprise)
     autres = [(k, v) for k, v in request.query_params.multi_items() if k not in ("page", "entreprise")]
     return pages.TemplateResponse(request, "offres.html", {
-        "offres": completer(offres), "total": total, "filtres": filtres, "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
-        "stats": base.statistiques(), "statuts": base.STATUTS, "durees": base.DUREES,
+        "moteur": recherche.etat, "offres": completer(offres), "total": total, "filtres": filtres,
+        "page": max(page, 1), "pages_total": max(1, -(-total // 50)),
+        "stats": base.statistiques() if not offres else {}, "statuts": base.STATUTS, "durees": base.DUREES,
         "retour": request.url.path + ("?" + request.url.query if request.url.query else ""), "base_url": "/offres?" + urlencode(
             [(k, v) for k, v in request.query_params.multi_items() if k != "page"]),
         "debut_dernier": base.debut_dernier_lancement(), "sans_entreprise": "/offres?" + urlencode(autres),
         "lien_entreprise": "/offres?" + (urlencode(autres) + "&" if autres else "") + "entreprise=",
     })
+
+
+@app.get("/api/apercu/{identifiant}")
+def apercu(identifiant: str):
+    o = base.lire_offre(identifiant)
+    return {"description": o["description"] if o else None}
 
 
 @app.get("/offres/{identifiant}")

@@ -12,6 +12,18 @@ requetes:
   - stage deep learning
   - stage NLP
   - stage computer vision
+  - stage IA générative
+  - stage LLM RAG
+  - stage chef de projet IA
+  - AI engineer internship
+  - stage agents IA
+  - stage césure data science
+  - generative AI intern
+  - stage consultant IA
+  - stage product owner IA
+  - stage M1 machine learning
+
+requetes_adzuna: 10
 
 # Nombre de pages demandées par recherche.
 pages:
@@ -19,7 +31,7 @@ pages:
   jooble: 1
   google_jobs: 1
 
-# Google Jobs (SerpApi) : 250 recherches gratuites par mois, donc seulement les N premières requêtes.
+# Les lots tournent à chaque collecte, sans augmenter le nombre de requêtes.
 requetes_google_jobs: 4
 
 # Jooble : 500 requêtes au total pour toute la vie de la clé gratuite (pas par mois).

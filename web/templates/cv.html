@@ -16,6 +16,9 @@
 </section>
 
 {% if profil %}
+{% if brouillon %}
+<script type="application/json" id="profil-extension">{{ brouillon | tojson }}</script>
+{% endif %}
 <section class="carte">
   <h2>Profil actuel</h2>
   <p class="discret">Validé le {{ profil.modifie_le | date_fr }} à {{ profil.modifie_le[11:16] }} · {{ profil.fichier_cv }}</p>
@@ -23,6 +26,7 @@
     {% for competence in profil.competences %}<span class="etiquette">{{ competence }}</span>{% endfor %}
   </div>
   <a class="bouton secondaire" href="/cv/{{ profil.id }}">Modifier</a>
+  <p class="discret">Pour récupérer ce profil dans l’extension Stage Finder, ouvre son icône sur cette page et choisis « Importer mon profil ».</p>
 </section>
 {% endif %}
 {% endblock %}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Mon profil · Stage Finder</title>
+<link rel="stylesheet" href="style.css">
+<body class="profil">
+<header><span class="mark">SF</span><strong>Stage Finder</strong></header>
+<main>
+<h1>Mes réponses</h1>
+<p>Relis les noms, les intitulés et les dates. Laisse vide tout ce que tu ne veux pas utiliser.</p>
+<p class="note">Stockage local dans ce navigateur. Pour importer ton CV validé, ouvre <a href="http://127.0.0.1:8000/cv" target="_blank" rel="noopener">Mon CV</a> puis clique sur l’icône de l’extension.</p>
+<p class="warn" id="draft" hidden>Import à vérifier. Enregistrer remplacera les coordonnées, expériences et formations de l’extension.</p>
+<div id="editor"></div>
+<section class="box">
+<label>CV facultatif pour cette session (PDF, 6 Mo maximum)
+<input id="pdf" type="file" accept="application/pdf"></label>
+<p class="note" id="pdfName"></p>
+<small>Le fichier reste en mémoire jusqu’à la fermeture du navigateur. Pour le joindre, tu devras confirmer le nom du fichier et le site.</small>
+<button id="removePdf" hidden>Oublier le PDF</button>
+</section>
+<section class="box">
+<label><input type="checkbox" id="e5" checked> Suggérer des associations avec E5 sur mon PC</label>
+<small>Seuls les libellés inconnus sont transmis à Stage Finder sur 127.0.0.1:8000. Les suggestions restent décochées.</small>
+</section>
+<button class="danger" id="clear">Effacer les données de l’extension</button>
+</main>
+<footer><span id="status" role="status"></span><button id="save" class="primary">Valider et enregistrer</button></footer>
+<script src="champs.js"></script><script src="profil.js"></script>
+</body></html>

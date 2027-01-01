@@ -8,7 +8,7 @@ from urllib.parse import quote, quote_plus
 
 import yaml
 
-from src import base, cles, regles, score
+from src import base, cles, recherche, regles, score
 from src.nettoyage import enrichir
 from src.reseau import session
 from src.sources import agregateurs, ats
@@ -39,7 +39,7 @@ def entreprises():
     return (yaml.safe_load(chemin.read_text(encoding="utf-8")) or {}).get("entreprises") or []
 
 
-def taches(config):
+def taches(config, numero=1):
     exclues = set(config.get("sources_desactivees") or [])
     liste = []
     for e in entreprises():
@@ -54,7 +54,13 @@ def taches(config):
         fonction = agregateurs.AGREGATEURS[nom][0]
         pages = (config.get("pages") or {}).get(nom, 1)
         requetes = config.get("requetes") or []
-        requetes = requetes[: config.get(f"requetes_{nom}") or LIMITES.get(nom, len(requetes))]
+        limite = config.get(f"requetes_{nom}")
+        if limite is None:
+            limite = LIMITES.get(nom, len(requetes))
+        if not requetes or limite <= 0:
+            continue
+        depart = ((numero - 1 + int(nom == "jooble")) * limite) % len(requetes)
+        requetes = (requetes[depart:] + requetes[:depart])[:limite]
         if nom == "jooble":
             fonction = partial(fonction, domaine=config.get("jooble_domaine", agregateurs.JOOBLE_DOMAINE))
         for requete in requetes:
@@ -123,14 +129,15 @@ def collecter():
                          "fin": None, "courant": "", "erreurs": [], "lancement": identifiant})
         cles.toutes()
         config = reglages()
-        liste = taches(config)
+        liste = taches(config, identifiant)
         with VERROU:
             ETAT["taches"] = len(liste)
         total, nouvelles = executer_taches(liste, config, details)
-        statut = "terminé" if total else "échec"
         base.marquer_doublons()
         regles.reanalyser()
         score.recalculer()
+        recherche.indexer()
+        statut = "terminé" if total else "échec"
     except Exception as erreur:
         noter_erreur(details, "collecte", "lancement", erreur)
     finally:

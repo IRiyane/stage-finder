@@ -11,6 +11,11 @@
       <dd>{{ c.type_contrat or "stage" }}{% if c.duree_min_mois %} de {{ c.duree_min_mois }}{% if c.duree_max_mois and c.duree_max_mois != c.duree_min_mois %} à {{ c.duree_max_mois }}{% endif %} mois{% endif %}</dd>
       <dt>Début</dt>
       <dd>{{ c.debut | date_fr }}</dd>
+      {% set fin_max = c.get('fin_max', disponibilite().fin_max) %}
+      {% if fin_max %}
+      <dt>Fin au plus tard</dt>
+      <dd>{{ fin_max | date_fr }}</dd>
+      {% endif %}
       <dt>Niveau</dt>
       <dd>{{ c.niveau or "non précisé" }}</dd>
       <dt>Zone</dt>

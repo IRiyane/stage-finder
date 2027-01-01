@@ -19,8 +19,9 @@ Niveaux :
   les endpoints publics des ATS (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Teamtailor, Breezy, Workday…),
   les API officielles avec clé (Adzuna, Jooble, SerpApi), et la lecture des e-mails d'alerte
   de la boîte dédiée. Toute nouvelle source doit indiquer en une ligne pourquoi elle est autorisée.
-- **R1.2 — BLOQUANT — Aucune candidature automatique.** Aucun code ne remplit ni n'envoie de formulaire de candidature,
-  n'écrit à un recruteur, ne clique « postuler ». Le site prépare, l'utilisateur décide et envoie.
+- **R1.2 — BLOQUANT — Aucune candidature automatique.** Le site ne remplit aucun formulaire externe.
+  L’extension indépendante peut préremplir les champs sélectionnés sur demande, sur un site qui le permet,
+  à partir du profil relu. Aucun envoi, clic sur « Postuler », contournement de protection ou consentement automatique.
 - **R1.3 — BLOQUANT — Pas d'appel à un LLM.** Aucun appel à une API de modèle de langage (OpenAI, Anthropic, Mistral, Gemini…).
   Les modèles d'embeddings exécutés en local (ex. `multilingual-e5-small`) sont autorisés.
 - **R1.4 — BLOQUANT — Ne jamais inventer.** Tout ce qui concerne le profil et les CV vient uniquement du CV lu ou de ce que
@@ -34,15 +35,14 @@ Niveaux :
     Dataiku, SonarQube, réseaux 4G/5G, BiLSTM, SST-2, RAG, MLOps, arabe, espagnol, « FFT » (écrire « transformée de Fourier »),
     « comparaison de LLM ».
 - **R1.5 — BLOQUANT — Données privées (global).** `data/`, `candidatures/` et `.env` ne sont jamais versionnés, zippés, envoyés ni affichés.
-  Seule exception : Claude Code peut lire le CV, le profil, les offres et le suivi pour choisir des offres (voir
-  CLAUDE.md) ; jamais `.env` ni la table `cles`. Le code du site, les tests et le relecteur restent soumis à la règle entière.
   Aucune donnée personnelle réelle dans le code, les tests ou les exemples (utiliser des personnes fictives, ex. « Jeanne Exemple »).
   Aucun e-mail, téléphone ou mot de passe écrit en dur.
 - **R1.6 — IMPORTANT — Périmètre de recherche.** France uniquement. Stages majoritairement data / IA.
   Quand les règles de filtre existent, elles respectent la répartition suivante :
   - **exclusion** : pas un stage (alternance, CDI…), hors France, hors domaine data/IA, stage de fin d'études strict,
     réservé aux M2 ;
-  - **simple avertissement** (l'offre reste visible) : hors Île-de-France, date de début hors plage, durée de 6 mois,
+  - **classement dans la même liste** : privilégier l’Île-de-France, garder les dates et durées inconnues,
+    placer les incompatibilités calendaires en fin de liste. Garder aussi les mentions
     « bac+5 en préparation », niveau non précisé, « fin d'études ou césure ».
 
 ## 2. Sécurité

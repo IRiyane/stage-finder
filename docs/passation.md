@@ -1,12 +1,62 @@
 # Passation — Stage Finder V2 (état au 11 novembre 2026)
 
+## Mise à jour du 1er janvier 2027
+
+README réécrit pour un dépôt public. `main` poussé sur GitHub. L'adresse de la
+boîte d'alertes a été retirée de l'historique de `main` (la note du 5 nov. ci-dessous est périmée). `docs/stage_finder_pour_cv.md` (notes personnelles) reste hors du dépôt. Ne jamais pousser avec `--mirror` : la
+sauvegarde locale `refs/original/` garde l'ancien historique.
+
+Le même jour, Riyane ne garde que le site : tri des offres par Claude (`/trier`, `src/candidatures.py`), collecte
+automatique et tâche Windows « Stage Finder - collecte » supprimés. Les notes des 29 et 30 nov. sont de l'historique.
+Le dossier local `candidatures/` reste sur le PC, toujours exclu de Git.
+
+## Extension de préremplissage
+
+Extension Manifest V3 indépendante dans `extension/`. Guide dans `docs/extension.md`.
+Stage Finder propose l’import du profil validé sur la page locale /cv et les suggestions locales facultatives
+via `src/assistant_formulaire.py`. Aucun LLM génératif. Les essais utilisent des données fictives.
+Le remplissage et l’ajout de fiches nécessitent une action explicite. L’envoi reste entièrement manuel.
+
+## Mise à jour du 28 décembre 2026
+
+Offres de conseil signalées par Riyane : le classement « Pertinence » les met en bas de liste (`titres_en_bas` et
+poids `titre_en_bas` dans `config/tri.yaml`, elles restent visibles). « gestion de projet » retiré de `objectif`.
+Effet non vérifié sur les vraies offres. Autres tris inchangés ; l'export pour `/trier` utilise le tri
+Pertinence, les offres de conseil peuvent donc en sortir. 123 tests. Badge de score remis dans la liste à la
+demande de Riyane (score des mots-clés seul : l'ordre Pertinence tient compte d'autres choses).
+
+## Mise à jour du 25 décembre 2026
+
+Le site combine désormais FTS5 et multilingual-E5-small ONNX local (`src/recherche.py`, `src/modele.py`).
+La première indexation démarre avec le serveur. Les requêtes des agrégateurs tournent entre les collectes.
+Une seule liste regroupe les offres compatibles, incertaines puis incompatibles. Le profil inclut une fin maximale.
+Priorité à la pertinence et au volume utile. Garder les annonces incomplètes. L’extension et la personnalisation
+du CV seront étudiées séparément. Aucun apprentissage des préférences ni envoi automatique.
+
+Corrections après analyse par Claude Code (25 déc.) : schéma SQLite complété à chaque connexion (seul l'index texte
+dépend de `user_version`), raisons « À vérifier », avertissements et compétences manquantes réaffichés dans la liste,
+pas de voisins E5 quand aucun mot cherché n'existe dans les offres, dates et durées par défaut dans
+`config/tri.yaml` (`disponibilite`), champ « Fin au plus tard » vidé = sans limite.
+Non fait : classement non évalué sur les offres réelles, poids en dur dans `src/recherche.py`, site non essayé.
+
+Relecture du 25 déc. : OK, 0 bloquant, 117 tests. Importants à corriger : R1.6 (`RE_M2` écarte à tort « Bac+5 minimum
+en cours de préparation » ou « Bac+3 à Bac+5 minimum »), R7.4 (`TRIS["pertinence"]` mort), R7.5 (dépendances non
+justifiées), R7.6 (objectif et poids en dur), R10.3 (tests manquants : `fin_max` vide, raisons dans la page),
+R11.1 et R11.3 (README).
+
+Les 7 points sont corrigés (25 déc.) : filtre « Bac+5 » resserré, réglages du classement dans `config/tri.yaml`
+(`classement`), `TRIS["pertinence"]` retiré, 3 tests ajoutés (120), README complété. La mention « poids en dur »
+ci-dessus n'est plus vraie.
+Dernière relecture : OK (0 bloquant, 0 important). Conseil non retenu : toute mention de préparation neutralise
+« Bac+5 exigé » dans la même offre. Reste à faire : essayer le site, juger le classement sur les vraies offres, committer.
+
 À lire avec `CLAUDE.md` (consignes), `review.md` (règles de relecture) et `README.md` (installation, carte des fichiers).
 
 ## Objectif
 
 Site local pour la recherche de stage de 4e année de Riyane (ESILV, Data & IA) :
 déposer son CV → valider son profil → collecter les offres → les voir triées et filtrées → suivre ses candidatures →
-Claude Code choisit les offres les plus adaptées (CV adapté par offre : abandonné le 29 nov.).
+(choix des offres par Claude : abandonné le 1er janv. 2027).
 Critères : stage de 4 à 5 mois à partir du 13 avril 2027, en France (Île-de-France préférée), offres compatibles bac+4,
 domaine majoritairement data / IA.
 
@@ -401,7 +451,11 @@ domaine majoritairement data / IA.
 - **Génération des CV abandonnée par Riyane** (rien à adapter à part le titre) : code, modèle et tests retirés. La relecture avait
   trouvé 5 bloquants (contrôle anti-invention contournable) ; si l'idée revient, n'autoriser que des lignes validées mot pour mot.
 - Vidéo étudiée : dépôt ai-job-search (MIT). Pas repris : envoi automatique (R1.2). « Jobshift » introuvable.
-- Pas fait : premier essai réel, tâche programmée de Claude (à créer après cet essai).
+- 30 nov. : premier essai réel de `collecte_auto.bat` (à la main, 19 h 19 à 19 h 21) : 6 574 offres, 129 nouvelles, 3 erreurs (Recruitee Qare,
+  Workday Renault et Valeo), 100 offres exportées sur 724 non examinées, aucune alerte. Le journal ne contient pas le détail des erreurs (page Collecte).
+- 30 nov. : premier `/trier` réel : 100 offres lues, 20 retenues (`candidatures/tri/2026-11-30.md`), ouverture vérifiée pour 9 des 20 (Workday bloque en 429 si on va trop vite).
+  Demande de Riyane : enchaîner le tri après chaque collecte, sans question intermédiaire.
+- Pas fait : tâche Windows (`planifier_collecte.bat`), tâche programmée de Claude.
 - Point 1, entreprise en panne (bloquant R3.5 corrigé avec l'accord de Riyane) : `ats.detailler` abandonne les descriptions
   d'une entreprise après 10 échecs d'affilée ou 40 en tout (`MAX_ECHECS`, `MAX_ECHECS_TOTAL`), délai de 10 s, 3 essais sur 429 / 5xx avec
   attente mais un seul sur coupure ou délai (`session_details`) ; réponses 4xx, 5xx ou mal formées comprises ; nombre affiché dans la collecte

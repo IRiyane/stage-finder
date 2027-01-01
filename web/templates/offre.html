@@ -14,7 +14,7 @@
     <dt>Entreprise</dt><dd>{{ offre.entreprise or "non précisée" }}{% if offre.esn %} <span class="badge">ESN</span>{% endif %}</dd>
     <dt>Lieu</dt><dd>{{ offre.lieu or "non précisé" }} ({{ offre.zone }})</dd>
     <dt>Contrat</dt><dd>{{ offre.type_contrat }}{% if offre.contrat_brut %} · {{ offre.contrat_brut }}{% endif %}</dd>
-    <dt>Début indiqué</dt><dd>{{ offre.date_debut | mois_fr }}</dd>
+    <dt>Début indiqué</dt><dd>{{ offre.jour_debut or "" }} {{ offre.date_debut | mois_fr }}</dd>
     <dt>Durée indiquée</dt><dd>{% if offre.duree_min %}{{ offre.duree_min }}{% if offre.duree_max != offre.duree_min %} à {{ offre.duree_max }}{% endif %} mois{% else %}non précisée{% endif %}</dd>
     <dt>Publiée</dt><dd>{{ offre.date_publication | date_fr if offre.date_publication else "date inconnue" }}</dd>
     <dt>Source</dt><dd>{{ offre.source }}</dd>
@@ -57,11 +57,8 @@
 <section class="carte">
   <h2>Correspondance avec ton profil</h2>
   {% if offre.score is not none %}
-  <p><strong>{{ offre.score }} / 100</strong> :
-    contenu IA / data de l'offre {{ offre.detail_score.domaine | default("?") }},
-    tes compétences demandées {{ offre.detail_score.competences }},
-    titre IA / data {{ offre.detail_score.titre }}.</p>
-  {% if offre.detail_score.courte %}<p class="discret">Description courte (extrait fourni par la source) : peu de compétences citées, donc un score souvent plus bas.</p>{% endif %}
+  <p>Score des mots-clés <strong>{{ offre.score }} / 100</strong></p>
+  {% if offre.detail_score.courte %}<p class="discret">Description courte</p>{% endif %}
   {% else %}
   <p class="discret">Pas de score : valide ton profil, ou relance une collecte.</p>
   {% endif %}
